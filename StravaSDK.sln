@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StravaSDK", "StravaSDK\StravaSDK.csproj", "{819553FD-DC00-4837-8450-B30BD186ABC7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StravaSDK.Tests", "StravaSDK.Tests\StravaSDK.Tests.csproj", "{7D2D4618-E85B-4301-9A2E-3CC71AD40CC5}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{819553FD-DC00-4837-8450-B30BD186ABC7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{819553FD-DC00-4837-8450-B30BD186ABC7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{819553FD-DC00-4837-8450-B30BD186ABC7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{819553FD-DC00-4837-8450-B30BD186ABC7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7D2D4618-E85B-4301-9A2E-3CC71AD40CC5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7D2D4618-E85B-4301-9A2E-3CC71AD40CC5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7D2D4618-E85B-4301-9A2E-3CC71AD40CC5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7D2D4618-E85B-4301-9A2E-3CC71AD40CC5}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
