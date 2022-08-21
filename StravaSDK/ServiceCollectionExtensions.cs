@@ -5,7 +5,7 @@ namespace StravaSDK;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddStrava(this IServiceCollection services)
+    public static IServiceCollection AddStravaSDK(this IServiceCollection services)
     {
         services.AddHttpClient<IStravaHttpClient, StravaHttpClient>();
         

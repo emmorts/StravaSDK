@@ -1,19 +1,18 @@
 ﻿using StravaSDK.Athletes.Models;
 using StravaSDK.Clients;
+using StravaSDK.Configuration;
 
 namespace StravaSDK.Athletes;
 
-public class AthleteService : IAthleteService
+public sealed class AthleteService : StravaService<AthleteService>, IAthleteService
 {
-    private readonly IStravaHttpClient _client;
-    
-    public AthleteService(IStravaHttpClient stravaHttpClient)
+    public AthleteService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient) 
+        : base(configuration, stravaHttpClient)
     {
-        _client = stravaHttpClient;
     }
     
-    public Task<DetailedAthlete> GetAuthenticatedAthlete(CancellationToken cancellationToken)
+    public Task<DetailedAthlete?> GetAuthenticatedAthlete(CancellationToken cancellationToken)
     {
-        return _client.GetAsync<DetailedAthlete>("athlete", cancellationToken);
+        return HttpClient.GetAsync<DetailedAthlete>("athlete", cancellationToken);
     }
 }
