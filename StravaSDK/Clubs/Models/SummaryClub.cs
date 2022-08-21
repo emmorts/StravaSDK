@@ -20,6 +20,6 @@ public record SummaryClub
     [JsonPropertyName("featured")] public bool Featured { get; init; }
     [JsonPropertyName("verified")] public bool Verified { get; init; }
     [JsonPropertyName("url")] public string Url { get; init; }
-    [JsonPropertyName("activity_types")] public ActivityType ActivityTypes { get; init; }
+    [JsonPropertyName("activity_types"), JsonConverter(typeof(JsonStringEnumConverter))] public ActivityType ActivityTypes { get; init; }
     
 }

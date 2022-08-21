@@ -1,9 +1,10 @@
-﻿using StravaSDK.Tests.Integration;
+﻿using StravaSDK.Athletes.Models;
+using StravaSDK.Tests.Integration;
 
-namespace StravaSDK.Tests;
+namespace StravaSDK.Tests.Athletes;
 
 [TestFixture]
-public class AthleteTests : IntegrationTestBase
+public class AthleteServiceTests : IntegrationTestBase
 {
     [Test]
     public async Task ShouldGetAuthenticatedAthlete()

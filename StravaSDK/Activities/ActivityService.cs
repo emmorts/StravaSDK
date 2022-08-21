@@ -1,18 +1,17 @@
 ﻿using StravaSDK.Activities.Models;
 using StravaSDK.Clients;
+using StravaSDK.Configuration;
 
 namespace StravaSDK.Activities;
 
-public class ActivityService : IActivityService
+public sealed class ActivityService : StravaService<ActivityService>, IActivityService
 {
-    private readonly IStravaHttpClient _client;
-    
-    public ActivityService(IStravaHttpClient stravaHttpClient)
+    public ActivityService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient) 
+        : base(configuration, stravaHttpClient)
     {
-        _client = stravaHttpClient;
     }
 
-    public async Task<IList<SummaryActivity>?> ListActivitiesAsync(int? before = null, int? after = null, int page = 1, 
+    public async Task<IList<SummaryActivity>?> ListActivitiesAsync(long? before = null, long? after = null, int page = 1, 
         int perPage = 30, CancellationToken cancellationToken = default)
     {
         var url = $"activities?page={page}&per_page={perPage}";
@@ -26,6 +25,18 @@ public class ActivityService : IActivityService
             url += $"&after={after}";
         }
 
-        return await _client.GetAsync<List<SummaryActivity>>(url, cancellationToken);
+        return await HttpClient.GetAsync<List<SummaryActivity>>(url, cancellationToken);
+    }
+
+    public Task<DetailedActivity?> GetActivityAsync(long id, bool? includeAllEfforts, CancellationToken cancellationToken = default)
+    {
+        var url = $"activities/{id}";
+        
+        if (includeAllEfforts.HasValue)
+        {
+            url += $"?include_all_efforts={includeAllEfforts}";
+        }
+
+        return HttpClient.GetAsync<DetailedActivity>(url, cancellationToken);
     }
 }

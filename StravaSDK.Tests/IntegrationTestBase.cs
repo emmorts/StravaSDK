@@ -1,6 +1,6 @@
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using StravaSDK.Authentication;
 using StravaSDK.Configuration;
 
 namespace StravaSDK.Tests.Integration;
@@ -8,7 +8,7 @@ namespace StravaSDK.Tests.Integration;
 [SetUpFixture]
 public class IntegrationTestBase
 {
-    private IServiceProvider _serviceProvider;
+    private IServiceProvider _serviceProvider = null!;
     
     [OneTimeSetUp]
     public void GlobalSetup()
@@ -28,8 +28,11 @@ public class IntegrationTestBase
 
     protected IStravaClient GetClient()
     {
+        var currentDirectory = Directory.GetCurrentDirectory();
+        var libraryRootDirectory = Path.GetFullPath(Path.Combine(currentDirectory, @"..\..\..\"));
+        
         var configuration = new ConfigurationBuilder()
-            .SetBasePath(Directory.GetCurrentDirectory())
+            .SetBasePath(libraryRootDirectory)
             .AddJsonFile("appsettings.json")
             .Build();
         
@@ -48,7 +51,7 @@ public class IntegrationTestBase
     {
         var serviceCollection = new ServiceCollection();
         
-        serviceCollection.AddStrava();
+        serviceCollection.AddStravaSDK();
         
         return serviceCollection.BuildServiceProvider();
     }
