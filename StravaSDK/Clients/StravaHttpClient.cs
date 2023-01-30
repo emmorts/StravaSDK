@@ -147,7 +147,8 @@ public sealed class StravaHttpClient : IStravaHttpClient
         if (!response.IsSuccessStatusCode)
         {
             var fault = await ReadFromJsonAsyncHelper<Fault>(response.Content, cancellationToken);
-            throw new StravaClientException(await ReadFromJsonAsyncHelper<Fault>(response.Content, cancellationToken));
+                
+            throw new StravaClientException(fault);
         }
     }
     

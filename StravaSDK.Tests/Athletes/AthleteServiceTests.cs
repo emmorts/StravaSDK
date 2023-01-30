@@ -1,5 +1,4 @@
-﻿using StravaSDK.Athletes.Models;
-using StravaSDK.Tests.Integration;
+﻿using StravaSDK.Tests.Integration;
 
 namespace StravaSDK.Tests.Athletes;
 

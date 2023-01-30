@@ -28,8 +28,7 @@ public class IntegrationTestBase
 
     protected IStravaClient GetClient()
     {
-        var currentDirectory = Directory.GetCurrentDirectory();
-        var libraryRootDirectory = Path.GetFullPath(Path.Combine(currentDirectory, @"..\..\..\"));
+        var libraryRootDirectory = GetExecutingAssemblyRootLocation();
         
         var configuration = new ConfigurationBuilder()
             .SetBasePath(libraryRootDirectory)
@@ -45,6 +44,21 @@ public class IntegrationTestBase
             .WithClientSecret(stravaOptions.ClientSecret)
             .WithAccessToken(stravaOptions.AccessToken)
         );
+    }
+
+    private static string GetExecutingAssemblyRootLocation()
+    {
+        var currentDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+        if (string.IsNullOrEmpty(currentDirectory))
+        {
+            throw new ArgumentNullException(nameof(currentDirectory));
+        }
+        
+        var executingAssemblyRoot = Path.Combine(currentDirectory, @"..\..\..\");
+
+        return executingAssemblyRoot
+            .Replace('\\', Path.DirectorySeparatorChar)
+            .Replace('/', Path.DirectorySeparatorChar);
     }
 
     private static IServiceProvider GetServiceProvider()
