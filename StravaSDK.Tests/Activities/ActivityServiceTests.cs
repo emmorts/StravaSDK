@@ -21,7 +21,7 @@ public class ActivityServiceTests : IntegrationTestBase
     {
         var client = GetClient();
         
-        var activities = await client.Activities.GetActivityAsync(7677623489, false, GetCancellationToken());
+        var activities = await client.Activities.GetActivityAsync(8477784565, false, GetCancellationToken());
         
         Assert.That(activities, Is.Not.Null);
     }
