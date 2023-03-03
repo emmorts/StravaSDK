@@ -13,21 +13,7 @@ steps:
     commands:
       - dotnet nuget add source --name gitea --username $GITEA_USER --password $GITEA_TOKEN --store-password-in-clear-text https://git.stropus.dev/api/packages/tomas/nuget/index.json
       - dotnet pack ./StravaSDK/StravaSDK.csproj --output ./StravaSDK/nupkgs
-      - dotnet nuget push --source git.stropus.dev ./StravaSDK/nupkgs/*.nupkg
-    
-    
-#  - name: build-and-push-image
-#    image: plugins/docker
-#    settings:
-#      mtu: 1450
-#      registry: git.stropus.dev
-#      username:
-#        from_secret: GITEA_USER
-#      password:
-#        from_secret: GITEA_TOKEN
-#      repo: git.stropus.dev/tomas/discord-strava
-#      tags: ${DRONE_TAG}
-#      dockerfile: ./Dockerfile
+      - dotnet nuget push --source gitea ./StravaSDK/nupkgs/*.nupkg
 
 #trigger:
 #  event:
