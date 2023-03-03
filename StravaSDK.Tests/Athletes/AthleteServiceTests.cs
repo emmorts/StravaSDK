@@ -1,6 +1,4 @@
-﻿using StravaSDK.Tests.Integration;
-
-namespace StravaSDK.Tests.Athletes;
+﻿namespace StravaSDK.Tests.Athletes;
 
 [TestFixture]
 public class AthleteServiceTests : IntegrationTestBase
