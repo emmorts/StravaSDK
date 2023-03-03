@@ -1,0 +1,34 @@
+kind: pipeline
+type: docker
+name: deploy
+
+steps:
+  - name: pack-and-publish
+    image: mcr.microsoft.com/dotnet/sdk
+    environment:
+      GITEA_USER:
+        from_secret: GITEA_USER
+      GITEA_TOKEN:
+        from_secret: GITEA_TOKEN
+    commands:
+      - dotnet nuget add source git.stropus.dev --name gitea --username ${GITEA_USER} --password ${GITEA_TOKEN} --store-password-in-clear-text
+      - dotnet pack ./StravaSDK/StravaSDK.csproj --output ./StravaSDK/nupkgs
+      - dotnet nuget push --source gitea ./StravaSDK/nupkgs/*.nupkg
+    
+    
+#  - name: build-and-push-image
+#    image: plugins/docker
+#    settings:
+#      mtu: 1450
+#      registry: git.stropus.dev
+#      username:
+#        from_secret: GITEA_USER
+#      password:
+#        from_secret: GITEA_TOKEN
+#      repo: git.stropus.dev/tomas/discord-strava
+#      tags: ${DRONE_TAG}
+#      dockerfile: ./Dockerfile
+
+#trigger:
+#  event:
+#    - tag

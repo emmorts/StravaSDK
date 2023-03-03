@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StravaSDK.Configuration;
 
-namespace StravaSDK.Tests.Integration;
+namespace StravaSDK.Tests;
 
 [SetUpFixture]
 public class IntegrationTestBase
