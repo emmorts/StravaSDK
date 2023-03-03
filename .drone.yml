@@ -11,7 +11,7 @@ steps:
       GITEA_TOKEN:
         from_secret: GITEA_TOKEN
     commands:
-      - dotnet nuget add source git.stropus.dev --username $GITEA_USER --password $GITEA_TOKEN --store-password-in-clear-text
+      - dotnet nuget add source --name gitea --username $GITEA_USER --password $GITEA_TOKEN https://git.stropus.dev/api/packages/tomas/nuget/index.json
       - dotnet pack ./StravaSDK/StravaSDK.csproj --output ./StravaSDK/nupkgs
       - dotnet nuget push --source git.stropus.dev ./StravaSDK/nupkgs/*.nupkg
     
