@@ -24,7 +24,7 @@ public record DetailedActivity
     [JsonPropertyName("start_date")] public DateTime StartDate { get; init; }
     [JsonPropertyName("start_date_local")] public DateTime StartDateLocal { get; init; }
     [JsonPropertyName("timezone")] public string Timezone { get; init; }
-    [Obsolete("Undocumented field"), JsonPropertyName("utc_offset")] public int UtcOffset { get; init; }
+    [Obsolete("Undocumented field"), JsonPropertyName("utc_offset")] public decimal UtcOffset { get; init; }
     [JsonPropertyName("start_latlng")] public decimal[] StartLatLng { get; init; }
     [JsonPropertyName("end_latlng")] public decimal[] EndLatLng { get; init; }
     [JsonPropertyName("achievement_count")] public long AchievementCount { get; init; }
