@@ -24,6 +24,7 @@ public record DetailedActivity
     [JsonPropertyName("start_date")] public DateTime StartDate { get; init; }
     [JsonPropertyName("start_date_local")] public DateTime StartDateLocal { get; init; }
     [JsonPropertyName("timezone")] public string Timezone { get; init; }
+    [Obsolete("Undocumented field"), JsonPropertyName("utc_offset")] public int UtcOffset { get; init; }
     [JsonPropertyName("start_latlng")] public decimal[] StartLatLng { get; init; }
     [JsonPropertyName("end_latlng")] public decimal[] EndLatLng { get; init; }
     [JsonPropertyName("achievement_count")] public long AchievementCount { get; init; }
@@ -40,7 +41,10 @@ public record DetailedActivity
     [JsonPropertyName("flagged")] public bool Flagged { get; init; }
     [JsonPropertyName("workout_type")] public int? WorkoutType { get; init; }
     [JsonPropertyName("average_speed")] public decimal AverageSpeed { get; init; }
+    [Obsolete("Undocumented field"), JsonPropertyName("average_cadence")] public decimal? AverageCadence { get; init; }
     [JsonPropertyName("max_speed")] public decimal MaxSpeed { get; init; }
+    [Obsolete("Undocumented field"), JsonPropertyName("average_heartrate")] public decimal? AverageHeartRate { get; init; }
+    [Obsolete("Undocumented field"), JsonPropertyName("max_heartrate")] public decimal? MaxHeartRate { get; init; }
     [JsonPropertyName("has_kudoed")] public bool HasKudoed { get; init; }
     [JsonPropertyName("hide_from_home")] public bool HideFromHome { get; init; }
     [JsonPropertyName("gear_id")] public string GearId { get; init; }
