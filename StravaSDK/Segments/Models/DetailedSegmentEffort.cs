@@ -25,7 +25,7 @@ public record DetailedSegmentEffort
     [JsonPropertyName("average_heartrate")] public decimal AverageHeartrate { get; init; }
     [JsonPropertyName("max_heartrate")] public decimal MaxHeartrate { get; init; }
     [JsonPropertyName("segment")] public SummarySegment Segment { get; init; }
-    [JsonPropertyName("kom_rank")] public int KomRank { get; init; }
-    [JsonPropertyName("pr_rank")] public int PrRank { get; init; }
+    [JsonPropertyName("kom_rank")] public int? KomRank { get; init; }
+    [JsonPropertyName("pr_rank")] public int? PrRank { get; init; }
     [JsonPropertyName("hidden")] public bool Hidden { get; init; }
 }
