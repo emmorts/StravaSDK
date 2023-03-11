@@ -17,8 +17,9 @@ public interface IOAuthService
     /// </summary>
     /// <param name="scopes">Requested scopes</param>
     /// <param name="state">Returned in redirect URI</param>
+    /// <param name="additionalRedirectParameters">Additional parameters to be added to the query string of redirect URI</param>
     /// <returns>URL to Strava's authorization page</returns>
-    Uri GetRequestAccessUri(Scope scopes, string? state);
+    Uri GetRequestAccessUri(Scope scopes, string? state, object? additionalRedirectParameters = null);
     
     /// <summary>
     /// Get an URL to Strava's authorization page

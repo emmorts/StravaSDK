@@ -38,14 +38,15 @@ public sealed class OAuthService : StravaService<OAuthService>, IOAuthService
 
     public Uri GetRequestAccessUri(Scope scopes)
     {
-        return GetRequestAccessUri(scopes, null);
+        return GetRequestAccessUri(scopes, null, null);
     }
 
-    public Uri GetRequestAccessUri(Scope scopes, string? state)
+    public Uri GetRequestAccessUri(Scope scopes, string? state, object? additionalRedirectParameters = null)
     {
         var url = new StringBuilder("https://www.strava.com/oauth/authorize");
+        
         url.Append($"?client_id={Configuration.ClientId}");
-        url.Append($"&redirect_uri={HttpUtility.UrlEncode(Configuration.RedirectUri)}");
+        url.Append($"&redirect_uri={GetEncodedRedirectUrl(Configuration.RedirectUri!, additionalRedirectParameters)}");
         url.Append($"&response_type=code");
         url.Append($"&scope={GetScopeString(scopes)}");
         url.Append($"&approval_prompt=auto");
@@ -143,5 +144,30 @@ public sealed class OAuthService : StravaService<OAuthService>, IOAuthService
         }
 
         throw new UnrecognizedScopeException($"Unrecognized scope '{scope}'");
+    }
+    
+    private static string GetEncodedRedirectUrl(string redirectUrl, object? additionalRedirectParameters)
+    {
+        var url = new StringBuilder(redirectUrl);
+        var parameters = new List<string>();
+        
+        if (additionalRedirectParameters is not null)
+        {
+            var properties = additionalRedirectParameters.GetType().GetProperties();
+            foreach (var property in properties)
+            {
+                var value = property.GetValue(additionalRedirectParameters);
+                if (value is not null)
+                {
+                    parameters.Add($"{property.Name}={value}");
+                }
+            }
+        }
+
+        url.Append(redirectUrl.Contains('?')
+            ? $"&{string.Join("&", parameters)}"
+            : $"?{string.Join("&", parameters)}");
+
+        return HttpUtility.UrlEncode(url.ToString());
     }
 }
