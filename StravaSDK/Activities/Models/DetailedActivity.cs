@@ -1,7 +1,5 @@
 ﻿using System.Text.Json.Serialization;
-using StravaSDK.Athletes;
 using StravaSDK.Athletes.Models;
-using StravaSDK.Segments;
 using StravaSDK.Segments.Models;
 
 namespace StravaSDK.Activities.Models;

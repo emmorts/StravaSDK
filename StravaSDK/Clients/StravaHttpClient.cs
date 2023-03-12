@@ -2,6 +2,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using StravaSDK.Clients.Exceptions;
 using StravaSDK.Common;
@@ -164,7 +165,12 @@ public sealed class StravaHttpClient : IStravaHttpClient
     
     private static JsonSerializerOptions GetJsonSerializerOptions()
     {
-        return new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        return new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            NumberHandling = JsonNumberHandling.AllowReadingFromString
+        };
     }
     
     private void SetAuthorization(string accessToken, bool temporary)
