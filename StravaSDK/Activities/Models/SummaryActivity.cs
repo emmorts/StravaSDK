@@ -1,5 +1,4 @@
 ﻿using System.Text.Json.Serialization;
-using StravaSDK.Athletes;
 using StravaSDK.Athletes.Models;
 
 namespace StravaSDK.Activities.Models;
@@ -8,7 +7,7 @@ public record SummaryActivity
 {
     [JsonPropertyName("id")] public long Id { get; init; }
     [JsonPropertyName("external_id")] public string ExternalId { get; init; }
-    [JsonPropertyName("upload_id")] public long UploadId { get; init; }
+    [JsonPropertyName("upload_id")] public long? UploadId { get; init; }
     [JsonPropertyName("athlete")] public MetaAthlete Athlete { get; init; }
     [JsonPropertyName("name")] public string Name { get; init; }
     [JsonPropertyName("distance")] public decimal Distance { get; init; }
