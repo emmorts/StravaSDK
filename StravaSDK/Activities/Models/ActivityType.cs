@@ -33,6 +33,7 @@ public enum ActivityType
     StandUpPaddling, 
     Surfing, 
     Swim, 
+    TrailRun,
     Velomobile, 
     VirtualRide, 
     VirtualRun, 
