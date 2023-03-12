@@ -34,7 +34,7 @@ public record SummaryActivity
     [JsonPropertyName("manual")] public bool Manual { get; init; }
     [JsonPropertyName("private")] public bool Private { get; init; }
     [JsonPropertyName("flagged")] public bool Flagged { get; init; }
-    [JsonPropertyName("workout_type")] public int WorkoutType { get; init; }
+    [JsonPropertyName("workout_type")] public int? WorkoutType { get; init; }
     [JsonPropertyName("average_speed")] public decimal AverageSpeed { get; init; }
     [JsonPropertyName("max_speed")] public decimal MaxSpeed { get; init; }
     [JsonPropertyName("has_kudoed")] public bool HasKudoed { get; init; }
