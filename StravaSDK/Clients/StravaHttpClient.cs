@@ -175,7 +175,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         }
         else
         {
-            _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {accessToken}");
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);                
         }
     }
 }
