@@ -24,7 +24,7 @@ public record DetailedAthlete
     [JsonPropertyName("follower_count")] public int FollowerCount { get; init; }
     [JsonPropertyName("friend_count")] public int FriendCount { get; init; }
     [JsonPropertyName("measurement_preference")] public string MeasurementPreference { get; init; }
-    [JsonPropertyName("ftp")] public int Ftp { get; init; }
+    [JsonPropertyName("ftp")] public int? Ftp { get; init; }
     [JsonPropertyName("weight")] public decimal? Weight { get; init; }
     [JsonPropertyName("bikes")] public List<SummaryGear> Bikes { get; init; }
     [JsonPropertyName("shoes")] public List<SummaryGear> Shoes { get; init; }
