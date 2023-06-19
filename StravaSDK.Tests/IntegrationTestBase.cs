@@ -36,6 +36,10 @@ public class IntegrationTestBase
             .Build();
         
         var stravaOptions = configuration.GetSection(StravaOptions.Path).Get<StravaOptions>();
+        if (stravaOptions == null)
+        {
+            throw new ArgumentNullException(nameof(stravaOptions), "Strava options must be provided");
+        }
         
         var clientFactory = _serviceProvider.GetRequiredService<StravaClientFactory>();
         
