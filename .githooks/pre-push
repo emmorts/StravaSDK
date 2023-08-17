@@ -11,9 +11,7 @@ if git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
     echo "Version $VERSION_TAG already tagged."
 else
     # tag does not exist
-    # stage project file and add version tag
-    git add $PROJECT_FILE
-    git commit -m "Update project version to $VERSION_TAG"
+    # add version tag
     git tag $TAG_NAME
-    echo "Version $VERSION_TAG tagged in commit."
+    echo "Version $VERSION_TAG tagged."
 fi
