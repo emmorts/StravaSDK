@@ -14,7 +14,7 @@ steps:
       - dotnet nuget add source --name gitea --username $GITEA_USER --password $GITEA_TOKEN --store-password-in-clear-text https://git.stropus.dev/api/packages/dev/nuget/index.json
       - dotnet pack ./StravaSDK/StravaSDK.csproj --output ./StravaSDK/nupkgs
       - dotnet nuget push --source gitea ./StravaSDK/nupkgs/*.nupkg
-
-trigger:
-  ref:
-    - refs/tags/*
+    when:
+      event:
+        include:
+          - tag
