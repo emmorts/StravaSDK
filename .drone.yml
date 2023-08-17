@@ -18,6 +18,7 @@ steps:
       event:
         include:
           - push
+          - tag
       ref:
         include:
           - refs/tags/**
