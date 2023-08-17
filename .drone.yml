@@ -17,4 +17,7 @@ steps:
     when:
       event:
         include:
-          - tag
+          - push
+      ref:
+        include:
+          - refs/tags/**
