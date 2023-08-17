@@ -13,5 +13,6 @@ else
     # tag does not exist
     # add version tag
     git tag $TAG_NAME
-    echo "Version $VERSION_TAG tagged."
+    git push origin $TAG_NAME
+    echo "Version $VERSION_TAG tagged and pushed."
 fi
