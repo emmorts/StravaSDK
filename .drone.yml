@@ -15,6 +15,6 @@ steps:
       - dotnet pack ./StravaSDK/StravaSDK.csproj --output ./StravaSDK/nupkgs
       - dotnet nuget push --source gitea ./StravaSDK/nupkgs/*.nupkg
 
-#trigger:
-#  event:
-#    - tag
+trigger:
+  event:
+    - tag
