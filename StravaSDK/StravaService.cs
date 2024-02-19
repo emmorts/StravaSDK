@@ -3,17 +3,12 @@ using StravaSDK.Configuration;
 
 namespace StravaSDK;
 
-public abstract class StravaService<T> : IStravaService<T>
+public abstract class StravaService<T>(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
+    : IStravaService<T>
     where T : StravaService<T>
 {
-    protected readonly IStravaConfiguration Configuration;
-    protected readonly IStravaHttpClient HttpClient;
-    
-    protected StravaService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
-    {
-        Configuration = configuration;
-        HttpClient = stravaHttpClient;
-    }
+    protected readonly IStravaConfiguration Configuration = configuration;
+    protected readonly IStravaHttpClient HttpClient = stravaHttpClient;
 
     public T WithAccessToken(string accessToken)
     {
