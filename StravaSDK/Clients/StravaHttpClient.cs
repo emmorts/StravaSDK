@@ -9,22 +9,13 @@ using StravaSDK.Common;
 
 namespace StravaSDK.Clients;
 
-public sealed class StravaHttpClient : IStravaHttpClient
+public sealed class StravaHttpClient(HttpClient httpClient, ILogger<StravaHttpClient> logger) : IStravaHttpClient
 {
     private const string ApiBaseUrl = "https://www.strava.com/api/v3/";
 
-    private readonly HttpClient _httpClient;
-    private readonly JsonSerializerOptions _jsonSerializerOptions;
-    private readonly ILogger<StravaHttpClient> _logger;
-    
-    private string _temporaryAccessToken = string.Empty;
+    private readonly JsonSerializerOptions _jsonSerializerOptions = GetJsonSerializerOptions();
 
-    public StravaHttpClient(HttpClient httpClient, ILogger<StravaHttpClient> logger)
-    {
-        _jsonSerializerOptions = GetJsonSerializerOptions();
-        _httpClient = httpClient;
-        _logger = logger;
-    }
+    private string _temporaryAccessToken = string.Empty;
 
     public void SetAccessToken(string accessToken)
     {
@@ -44,7 +35,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         {
             return default;
         }
-            
+        
         return await ReadFromJsonAsyncHelper<TResult>(response.Content, cancellationToken).ConfigureAwait(false);
     }
     
@@ -77,7 +68,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
 
     private async Task<HttpResponseMessage> InternalGetAsync(string url, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("GET {url}", url);
+        logger.LogInformation("GET {url}", url);
 
         var requestMessage = new HttpRequestMessage(HttpMethod.Get, url);
 
@@ -88,7 +79,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
             _temporaryAccessToken = string.Empty;
         }
         
-        var response = _httpClient.SendAsync(requestMessage, cancellationToken);
+        var response = httpClient.SendAsync(requestMessage, cancellationToken);
         var responseMessage = await response.ConfigureAwait(false);
         
         await ThrowIfFaultAsync(responseMessage, cancellationToken);
@@ -98,7 +89,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
 
     private async Task<HttpResponseMessage> InternalPostAsync<TValue>(string url, TValue? value, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("POST {url}", url);
+        logger.LogInformation("POST {url}", url);
 
         var requestMessage = new HttpRequestMessage(HttpMethod.Post, url)
         {
@@ -114,7 +105,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
             _temporaryAccessToken = string.Empty;
         }
         
-        var response = _httpClient.SendAsync(requestMessage, cancellationToken);
+        var response = httpClient.SendAsync(requestMessage, cancellationToken);
         var responseMessage = await response.ConfigureAwait(false);
         
         await ThrowIfFaultAsync(responseMessage, cancellationToken);
@@ -124,7 +115,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
 
     private async Task<HttpResponseMessage> InternalDeleteAsync(string url, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("DELETE {url}", url);
+        logger.LogInformation("DELETE {url}", url);
 
         var requestMessage = new HttpRequestMessage(HttpMethod.Delete, url);
 
@@ -135,7 +126,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
             _temporaryAccessToken = string.Empty;
         }
         
-        var response = _httpClient.SendAsync(requestMessage, cancellationToken);
+        var response = httpClient.SendAsync(requestMessage, cancellationToken);
         var responseMessage = await response.ConfigureAwait(false);
         
         await ThrowIfFaultAsync(responseMessage, cancellationToken);
@@ -168,7 +159,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         return new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
             NumberHandling = JsonNumberHandling.AllowReadingFromString
         };
     }
@@ -181,7 +172,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         }
         else
         {
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);                
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);                
         }
     }
 }

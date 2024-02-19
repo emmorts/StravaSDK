@@ -23,4 +23,13 @@ public interface IActivityService : IStravaService<ActivityService>
     /// <param name="cancellationToken"></param>
     /// <returns>The activity's detailed representation</returns>
     Task<DetailedActivity?> GetActivityAsync(long id, bool? includeAllEfforts, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the given activity's streams. Requires activity:read for Everyone and Followers activities. Requires activity:read_all for Only Me activities.
+    /// </summary>
+    /// <param name="id">The identifier of the activity</param>
+    /// <param name="keys">The types of streams to return</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns>The activity's requested streams</returns>
+    Task<ActivityStreams?> GetActivityStreamAsync(long id, IEnumerable<StreamType> keys, CancellationToken cancellationToken = default);
 }
