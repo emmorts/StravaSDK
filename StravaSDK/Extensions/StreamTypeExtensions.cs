@@ -22,4 +22,9 @@ public static class StreamTypeExtensions
             _ => throw new ArgumentOutOfRangeException(nameof(streamType), streamType, null)
         };
     }
+    
+    public static IEnumerable<StreamType> GetAllStreamTypes()
+    {
+        return Enum.GetValues<StreamType>();
+    }
 }

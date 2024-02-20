@@ -1,3 +1,3 @@
 namespace StravaSDK.Common;
 
-public record Coordinates(float Latitude, float Longitude);
+public record Coordinates(decimal Latitude, decimal Longitude);

@@ -1,6 +1,6 @@
 namespace StravaSDK.Activities.Models;
 
-public class AltitudeStream : DataStream<float>
+public class AltitudeStream : DataStream<decimal>
 {
     
 }
