@@ -4,6 +4,7 @@ public interface IStravaHttpClient
 {
     void SetAccessToken(string accessToken);
     void SetAccessTokenForNextRequest(string accessToken);
+    void AddRateLimiter(int requestsPerFifteenMinutes, int requestsPerDay);
     
     Task<TResult?> GetAsync<TResult>(string url, CancellationToken cancellationToken = default);
     Task<HttpResponseMessage> PostAsync(string url, CancellationToken cancellationToken = default);

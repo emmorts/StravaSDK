@@ -16,6 +16,11 @@ public class StravaClient : IStravaClient
             stravaHttpClient.SetAccessToken(configuration.AccessToken);
         }
         
+        if (configuration is { RequestsPerDay: not null, RequestsPerFifteenMinutes: not null })
+        {
+            stravaHttpClient.AddRateLimiter(configuration.RequestsPerDay.Value, configuration.RequestsPerFifteenMinutes.Value);
+        }
+        
         Activities = new ActivityService(configuration, stravaHttpClient);
         Athletes = new AthleteService(configuration, stravaHttpClient);
         OAuth = new OAuthService(configuration, stravaHttpClient);
