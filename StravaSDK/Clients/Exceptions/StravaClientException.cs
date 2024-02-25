@@ -2,9 +2,4 @@
 
 namespace StravaSDK.Clients.Exceptions;
 
-public class StravaClientException : Exception
-{
-    public StravaClientException(Fault? fault) : base($"Fault: {fault}")
-    {
-    }
-}
+public class StravaClientException(Fault? fault) : Exception($"Fault: {fault}");

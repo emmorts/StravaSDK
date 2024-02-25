@@ -3,12 +3,7 @@
 public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigurationBuilder<T> 
     where T : IStravaConfiguration
 {
-    private T _configuration;
-
-    public StravaClientConfigurationBuilder()
-    {
-        _configuration = Activator.CreateInstance<T>();
-    }
+    private T _configuration = Activator.CreateInstance<T>();
 
     public StravaClientConfigurationBuilder<T> WithClientId(string clientId)
     {
@@ -37,7 +32,15 @@ public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigura
 
         return this;
     }
+    
+    public StravaClientConfigurationBuilder<T> WithRateLimiter(int requestsPerFifteenMinutes, int requestsPerDay)
+    {
+        _configuration.RequestsPerFifteenMinutes = requestsPerFifteenMinutes;
+        _configuration.RequestsPerDay = requestsPerDay;
 
+        return this;
+    }
+    
     public T Build()
     {
         return _configuration;

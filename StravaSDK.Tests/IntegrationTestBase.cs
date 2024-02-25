@@ -47,6 +47,7 @@ public class IntegrationTestBase
             .WithClientId(stravaOptions.ClientId)
             .WithClientSecret(stravaOptions.ClientSecret)
             .WithAccessToken(stravaOptions.AccessToken)
+            .WithRateLimiter(100, 1000)
         );
     }
 

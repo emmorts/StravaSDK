@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Microsoft.Extensions.Logging;
 using StravaSDK.Clients.Exceptions;
 using StravaSDK.Common;
@@ -14,6 +15,8 @@ public sealed class StravaHttpClient(HttpClient httpClient, ILogger<StravaHttpCl
     private const string ApiBaseUrl = "https://www.strava.com/api/v3/";
 
     private readonly JsonSerializerOptions _jsonSerializerOptions = GetJsonSerializerOptions();
+    private RateLimiter? _shortTermRateLimiter;
+    private RateLimiter? _longTermRateLimiter;
 
     private string _temporaryAccessToken = string.Empty;
 
@@ -25,6 +28,23 @@ public sealed class StravaHttpClient(HttpClient httpClient, ILogger<StravaHttpCl
     public void SetAccessTokenForNextRequest(string accessToken)
     {
         SetAuthorization(accessToken, true);
+    }
+
+    public void AddRateLimiter(int requestsPerFifteenMinutes, int requestsPerDay)
+    {
+        _shortTermRateLimiter = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+        {
+            Window = TimeSpan.FromMinutes(15),
+            PermitLimit = requestsPerFifteenMinutes,
+            QueueLimit = requestsPerDay
+        });
+        
+        _longTermRateLimiter = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+        {
+            Window = TimeSpan.FromDays(1),
+            PermitLimit = requestsPerDay,
+            QueueLimit = 0
+        });
     }
 
     public async Task<TResult?> GetAsync<TResult>(string path, CancellationToken cancellationToken = default)
@@ -69,69 +89,144 @@ public sealed class StravaHttpClient(HttpClient httpClient, ILogger<StravaHttpCl
     private async Task<HttpResponseMessage> InternalGetAsync(string url, CancellationToken cancellationToken = default)
     {
         logger.LogInformation("GET {url}", url);
-
-        var requestMessage = new HttpRequestMessage(HttpMethod.Get, url);
-
-        if (!string.IsNullOrEmpty(_temporaryAccessToken))
+        
+        RateLimitLease? shortTermLease = null;
+        RateLimitLease? longTermLease = null;
+        
+        if (_shortTermRateLimiter is not null && _longTermRateLimiter is not null)
         {
-            requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _temporaryAccessToken);
+            shortTermLease = await _shortTermRateLimiter.AcquireAsync(1, cancellationToken);
+            longTermLease = await _longTermRateLimiter.AcquireAsync(1, cancellationToken);
 
-            _temporaryAccessToken = string.Empty;
+            if (!shortTermLease.IsAcquired || !longTermLease.IsAcquired)
+            {
+                shortTermLease.Dispose();
+                longTermLease.Dispose();
+                
+                throw new StravaRateLimitExceededException();
+            }
         }
-        
-        var response = httpClient.SendAsync(requestMessage, cancellationToken);
-        var responseMessage = await response.ConfigureAwait(false);
-        
-        await ThrowIfFaultAsync(responseMessage, cancellationToken);
 
-        return responseMessage;
+        try
+        {
+            var requestMessage = new HttpRequestMessage(HttpMethod.Get, url);
+
+            if (!string.IsNullOrEmpty(_temporaryAccessToken))
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _temporaryAccessToken);
+
+                _temporaryAccessToken = string.Empty;
+            }
+
+            var response = httpClient.SendAsync(requestMessage, cancellationToken);
+            var responseMessage = await response.ConfigureAwait(false);
+        
+            await ThrowIfFaultAsync(responseMessage, cancellationToken);
+
+            return responseMessage;
+        }
+        finally
+        {
+            shortTermLease?.Dispose();
+            longTermLease?.Dispose();
+        }
     }
 
     private async Task<HttpResponseMessage> InternalPostAsync<TValue>(string url, TValue? value, CancellationToken cancellationToken)
     {
         logger.LogInformation("POST {url}", url);
-
-        var requestMessage = new HttpRequestMessage(HttpMethod.Post, url)
+        
+        RateLimitLease? shortTermLease = null;
+        RateLimitLease? longTermLease = null;
+        
+        if (_shortTermRateLimiter is not null && _longTermRateLimiter is not null)
         {
-            Content = value != null
-                ? JsonContent.Create(value, mediaType: null, _jsonSerializerOptions)
-                : null
-        };
+            shortTermLease = await _shortTermRateLimiter.AcquireAsync(1, cancellationToken);
+            longTermLease = await _longTermRateLimiter.AcquireAsync(1, cancellationToken);
 
-        if (!string.IsNullOrEmpty(_temporaryAccessToken))
-        {
-            requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _temporaryAccessToken);
-
-            _temporaryAccessToken = string.Empty;
+            if (!shortTermLease.IsAcquired || !longTermLease.IsAcquired)
+            {
+                shortTermLease.Dispose();
+                longTermLease.Dispose();
+                
+                throw new StravaRateLimitExceededException();
+            }
         }
-        
-        var response = httpClient.SendAsync(requestMessage, cancellationToken);
-        var responseMessage = await response.ConfigureAwait(false);
-        
-        await ThrowIfFaultAsync(responseMessage, cancellationToken);
 
-        return responseMessage;
+        try
+        {
+            var requestMessage = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = value != null
+                    ? JsonContent.Create(value, mediaType: null, _jsonSerializerOptions)
+                    : null
+            };
+
+            if (!string.IsNullOrEmpty(_temporaryAccessToken))
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _temporaryAccessToken);
+
+                _temporaryAccessToken = string.Empty;
+            }
+
+            var response = httpClient.SendAsync(requestMessage, cancellationToken);
+            var responseMessage = await response.ConfigureAwait(false);
+
+            await ThrowIfFaultAsync(responseMessage, cancellationToken);
+
+            return responseMessage;
+        }
+        finally
+        {
+            shortTermLease?.Dispose();
+            longTermLease?.Dispose();
+        }
     }
 
     private async Task<HttpResponseMessage> InternalDeleteAsync(string url, CancellationToken cancellationToken = default)
     {
         logger.LogInformation("DELETE {url}", url);
-
-        var requestMessage = new HttpRequestMessage(HttpMethod.Delete, url);
-
-        if (!string.IsNullOrEmpty(_temporaryAccessToken))
+        
+        RateLimitLease? shortTermLease = null;
+        RateLimitLease? longTermLease = null;
+        
+        if (_shortTermRateLimiter is not null && _longTermRateLimiter is not null)
         {
-            requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _temporaryAccessToken);
+            shortTermLease = await _shortTermRateLimiter.AcquireAsync(1, cancellationToken);
+            longTermLease = await _longTermRateLimiter.AcquireAsync(1, cancellationToken);
 
-            _temporaryAccessToken = string.Empty;
+            if (!shortTermLease.IsAcquired || !longTermLease.IsAcquired)
+            {
+                shortTermLease.Dispose();
+                longTermLease.Dispose();
+                
+                throw new StravaRateLimitExceededException();
+            }
         }
-        
-        var response = httpClient.SendAsync(requestMessage, cancellationToken);
-        var responseMessage = await response.ConfigureAwait(false);
-        
-        await ThrowIfFaultAsync(responseMessage, cancellationToken);
 
-        return responseMessage;
+        try
+        {
+            var requestMessage = new HttpRequestMessage(HttpMethod.Delete, url);
+
+            if (!string.IsNullOrEmpty(_temporaryAccessToken))
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _temporaryAccessToken);
+
+                _temporaryAccessToken = string.Empty;
+            }
+
+            var response = httpClient.SendAsync(requestMessage, cancellationToken);
+            var responseMessage = await response.ConfigureAwait(false);
+
+            await ThrowIfFaultAsync(responseMessage, cancellationToken);
+
+            return responseMessage;
+        }
+        finally
+        {
+            shortTermLease?.Dispose();
+            longTermLease?.Dispose();
+        }
     }
     
     private async Task ThrowIfFaultAsync(HttpResponseMessage response, CancellationToken cancellationToken)

@@ -6,4 +6,6 @@ public interface IStravaConfiguration
     string? ClientSecret { get; set; }
     string? AccessToken { get; set; }
     string? RedirectUri { get; set; }
+    int? RequestsPerFifteenMinutes { get; set; }
+    int? RequestsPerDay { get; set; }
 }
