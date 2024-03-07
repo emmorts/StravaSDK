@@ -3,13 +3,13 @@ jobs:
 - name: Release
   steps:
   - !CheckoutStep
-    name: Checkout
+    name: checkout
     cloneCredential: !DefaultCredential {}
     withLfs: false
     withSubmodules: false
     condition: ALL_PREVIOUS_STEPS_WERE_SUCCESSFUL
   - !CommandStep
-    name: Publish
+    name: publish
     runInContainer: true
     image: mcr.microsoft.com/dotnet/sdk
     interpreter: !DefaultInterpreter
@@ -19,6 +19,8 @@ jobs:
         dotnet nuget push --source onedev ./StravaSDK/nupkgs/*.nupkg
     useTTY: false
     condition: ALL_PREVIOUS_STEPS_WERE_SUCCESSFUL
+  triggers:
+  - !TagCreateTrigger {}
   retryCondition: never
   maxRetries: 3
   retryDelay: 30
