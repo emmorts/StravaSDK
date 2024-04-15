@@ -14,7 +14,7 @@ jobs:
     image: mcr.microsoft.com/dotnet/sdk
     interpreter: !DefaultInterpreter
       commands: |
-        dotnet nuget add source --name onedev --username @secret:ci-user@ --password @secret:ci-token@ --store-password-in-clear-text https://onedev.stropus.dev/dev/StravaSDK/~nuget/index.json
+        dotnet nuget add source --name onedev --username @secret:ci-user@ --password @secret:ci-token@ --store-password-in-clear-text https://git.stropus.dev/dev/StravaSDK/~nuget/index.json
         dotnet pack ./StravaSDK/StravaSDK.csproj --output ./StravaSDK/nupkgs
         dotnet nuget push --source onedev ./StravaSDK/nupkgs/*.nupkg
     useTTY: false
