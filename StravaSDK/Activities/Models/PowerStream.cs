@@ -1,6 +1,6 @@
 namespace StravaSDK.Activities.Models;
 
-public class PowerStream : DataStream<int?>
+public class PowerStream : DataStream<int>
 {
     
 }
