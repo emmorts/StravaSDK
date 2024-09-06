@@ -11,6 +11,7 @@
         <FileVersion>1.0.0</FileVersion>
         <TargetFramework>net8.0</TargetFramework>
         <LangVersion>default</LangVersion>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
 
     <ItemGroup>
