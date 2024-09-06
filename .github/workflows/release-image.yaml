@@ -7,7 +7,7 @@ on:
     - 'v[0-9]+.[0-9]+.[0-9]+'
 
 env:
-  NUGET_SOURCE: https://forgejo.stropus.dev/api/packages/dev/nuget/index.json
+  NUGET_SOURCE: https://git.stropus.dev/api/packages/dev/nuget/index.json
 
 jobs:
   publish:
