@@ -4,6 +4,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StravaSDK", "StravaSDK\Stra
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StravaSDK.Tests", "StravaSDK.Tests\StravaSDK.Tests.csproj", "{7D2D4618-E85B-4301-9A2E-3CC71AD40CC5}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Files", "Solution Files", "{811632AC-EA8A-4383-8286-B1920B5CBF08}"
+	ProjectSection(SolutionItems) = preProject
+		.github\workflows\release-image.yaml = .github\workflows\release-image.yaml
+		.git\hooks\pre-commit = .git\hooks\pre-commit
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
