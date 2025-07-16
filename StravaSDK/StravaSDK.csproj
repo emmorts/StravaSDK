@@ -7,7 +7,7 @@
         <Title>StravaSDK</Title>
         <Authors>Tomas Stropus</Authors>
         <Description>Simple C# wrapper for Strava's v3 API</Description>
-        <PackageVersion>0.0.17</PackageVersion>
+        <PackageVersion>0.0.18</PackageVersion>
         <FileVersion>1.0.0</FileVersion>
         <TargetFramework>net9.0</TargetFramework>
         <LangVersion>default</LangVersion>

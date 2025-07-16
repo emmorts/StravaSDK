@@ -7,8 +7,8 @@ using StravaSDK.Subscriptions.Models;
 
 namespace StravaSDK.Subscriptions;
 
-public class SubscriptionService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
-    : StravaService<SubscriptionService>(configuration, stravaHttpClient), ISubscriptionService
+public class SubscriptionService(IStravaConfiguration configuration, IAuthenticationApiClient authClient)
+    : ISubscriptionService
 {
     public async Task<int> CreateSubscriptionAsync(string callbackUrl, string verifyToken, CancellationToken cancellationToken)
     {
@@ -23,14 +23,14 @@ public class SubscriptionService(IStravaConfiguration configuration, IStravaHttp
         }
         
         var url = new StringBuilder("push_subscriptions");
-        var oauth2Config = Configuration as IOAuth2Configuration ?? throw new InvalidOperationException("Subscription operations require IOAuth2Configuration");
+        var oauth2Config = configuration as IOAuth2Configuration ?? throw new InvalidOperationException("Subscription operations require IOAuth2Configuration");
         
         url.Append($"?client_id={oauth2Config.ClientId}");
         url.Append($"&client_secret={oauth2Config.ClientSecret}");
         url.Append($"&callback_url={HttpUtility.UrlEncode(callbackUrl)}");
         url.Append($"&verify_token={verifyToken}");
         
-        var subscription = await HttpClient.PostAsync<Subscription>(url.ToString(), cancellationToken);
+        var subscription = await authClient.PostAsync<Subscription>(url.ToString(), cancellationToken);
         if (subscription == null)
         {
             throw new SubscriptionException("Received null response from Strava when attempting to create a new subscription");
@@ -42,12 +42,12 @@ public class SubscriptionService(IStravaConfiguration configuration, IStravaHttp
     public async Task<IEnumerable<Subscription>> ListSubscriptionsAsync(CancellationToken cancellationToken)
     {
         var url = new StringBuilder("push_subscriptions");
-        var oauth2Config = Configuration as IOAuth2Configuration ?? throw new InvalidOperationException("Subscription operations require IOAuth2Configuration");
+        var oauth2Config = configuration as IOAuth2Configuration ?? throw new InvalidOperationException("Subscription operations require IOAuth2Configuration");
         
         url.Append($"?client_id={oauth2Config.ClientId}");
         url.Append($"&client_secret={oauth2Config.ClientSecret}");
         
-        var subscriptions = await HttpClient.GetAsync<IEnumerable<Subscription>>(url.ToString(), cancellationToken);
+        var subscriptions = await authClient.GetAsync<IEnumerable<Subscription>>(url.ToString(), cancellationToken);
         if (subscriptions == null)
         {
             throw new SubscriptionException("Received null response from Strava when listing subscriptions");
@@ -59,11 +59,11 @@ public class SubscriptionService(IStravaConfiguration configuration, IStravaHttp
     public async Task DeleteSubscriptionAsync(int id, CancellationToken cancellationToken)
     {
         var url = new StringBuilder($"push_subscriptions/{id}");
-        var oauth2Config = Configuration as IOAuth2Configuration ?? throw new InvalidOperationException("Subscription operations require IOAuth2Configuration");
+        var oauth2Config = configuration as IOAuth2Configuration ?? throw new InvalidOperationException("Subscription operations require IOAuth2Configuration");
         
         url.Append($"?client_id={oauth2Config.ClientId}");
         url.Append($"&client_secret={oauth2Config.ClientSecret}");
 
-        await HttpClient.DeleteAsync(url.ToString(), cancellationToken);
+        await authClient.DeleteAsync(url.ToString(), cancellationToken);
     }
 }
