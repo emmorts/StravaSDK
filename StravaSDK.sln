@@ -7,8 +7,8 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Files", "Solution Files", "{811632AC-EA8A-4383-8286-B1920B5CBF08}"
 	ProjectSection(SolutionItems) = preProject
 		.github\workflows\release-image.yaml = .github\workflows\release-image.yaml
-		.git\hooks\pre-commit = .git\hooks\pre-commit
 		.github\workflows\ci.yaml = .github\workflows\ci.yaml
+		.githooks\pre-push = .githooks\pre-push
 	EndProjectSection
 EndProject
 Global
