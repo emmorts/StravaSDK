@@ -62,6 +62,19 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         Action<ManagedStravaClientConfiguration> configureOptions)
     {
+        return services.AddManagedStravaClient((config, _) => configureOptions(config));
+    }
+
+    /// <summary>
+    /// Adds a managed Strava client to the service collection.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configureOptions">The configuration action with service provider access.</param>
+    /// <returns>The service collection for method chaining.</returns>
+    public static IServiceCollection AddManagedStravaClient(
+        this IServiceCollection services,
+        Action<ManagedStravaClientConfiguration, IServiceProvider> configureOptions)
+    {
         ArgumentNullException.ThrowIfNull(configureOptions);
 
         services.AddStravaTokenManagement();
@@ -69,7 +82,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStravaConfiguration>(provider =>
         {
             var config = new ManagedStravaClientConfiguration();
-            configureOptions(config);
+            configureOptions(config, provider);
             config.TokenManager = provider.GetRequiredService<ITokenManager>();
             return config;
         });
@@ -81,7 +94,7 @@ public static class ServiceCollectionExtensions
 
             return clientFactory.Create<ManagedStravaClientConfiguration>(builder =>
             {
-                configureOptions(builder.Build());
+                configureOptions(builder.Build(), provider);
                 builder.Build().TokenManager = tokenManager;
             });
         });
@@ -102,6 +115,21 @@ public static class ServiceCollectionExtensions
         Action<ManagedStravaClientConfiguration> configureOptions)
         where TTokenStore : class, ITokenStore
     {
+        return services.AddManagedStravaClient<TTokenStore>((config, _) => configureOptions(config));
+    }
+
+    /// <summary>
+    /// Adds a managed Strava client to the service collection with a custom token store.
+    /// </summary>
+    /// <typeparam name="TTokenStore">The token store implementation type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configureOptions">The configuration action with service provider access.</param>
+    /// <returns>The service collection for method chaining.</returns>
+    public static IServiceCollection AddManagedStravaClient<TTokenStore>(
+        this IServiceCollection services,
+        Action<ManagedStravaClientConfiguration, IServiceProvider> configureOptions)
+        where TTokenStore : class, ITokenStore
+    {
         ArgumentNullException.ThrowIfNull(configureOptions);
 
         services.AddStravaTokenManagement<TTokenStore>();
@@ -109,7 +137,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStravaConfiguration>(provider =>
         {
             var config = new ManagedStravaClientConfiguration();
-            configureOptions(config);
+            configureOptions(config, provider);
             config.TokenManager = provider.GetRequiredService<ITokenManager>();
             return config;
         });
@@ -121,7 +149,7 @@ public static class ServiceCollectionExtensions
 
             return clientFactory.Create<ManagedStravaClientConfiguration>(builder =>
             {
-                configureOptions(builder.Build());
+                configureOptions(builder.Build(), provider);
                 builder.Build().TokenManager = tokenManager;
             });
         });
