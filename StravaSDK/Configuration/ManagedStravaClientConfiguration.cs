@@ -1,0 +1,54 @@
+using StravaSDK.Authentication;
+using StravaSDK.TokenManagement;
+
+namespace StravaSDK.Configuration;
+
+/// <summary>
+/// Configuration for a Strava client with managed token refresh capabilities.
+/// </summary>
+public sealed class ManagedStravaClientConfiguration : IStravaConfiguration, IOAuth2Configuration, ITokenConfiguration
+{
+    /// <summary>
+    /// Gets or sets the OAuth2 client identifier.
+    /// </summary>
+    public string? ClientId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the OAuth2 client secret.
+    /// </summary>
+    public string? ClientSecret { get; set; }
+
+    /// <summary>
+    /// Gets or sets the access token for temporary authentication.
+    /// </summary>
+    public string? AccessToken { get; set; }
+
+    /// <inheritdoc />
+    public string? RedirectUri { get; set; }
+
+    /// <inheritdoc />
+    public int? RequestsPerFifteenMinutes { get; set; } = 100;
+
+    /// <inheritdoc />
+    public int? RequestsPerDay { get; set; } = 1000;
+
+
+    /// <summary>
+    /// Gets or sets the token manager instance.
+    /// </summary>
+    public ITokenManager? TokenManager { get; set; }
+
+    /// <summary>
+    /// Gets the authentication provider for this configuration.
+    /// </summary>
+    /// <returns>The authentication provider.</returns>
+    public IAuthentication GetAuthentication()
+    {
+        if (!string.IsNullOrEmpty(AccessToken))
+        {
+            return new BearerAuthentication(AccessToken);
+        }
+
+        throw new InvalidOperationException("AccessToken must be configured when using GetAuthentication(). For automatic token management, use the configured HTTP client instead.");
+    }
+}
