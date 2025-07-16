@@ -583,6 +583,11 @@ public sealed class StravaHttpClient : IStravaHttpClient
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         }
     }
+    
+    public void Dispose()
+    {
+        DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
 
     public async ValueTask DisposeAsync()
     {

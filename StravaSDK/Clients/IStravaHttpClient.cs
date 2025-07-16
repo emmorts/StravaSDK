@@ -3,7 +3,7 @@
 /// <summary>
 /// HTTP client for Strava API with automatic token management, rate limiting, and error handling.
 /// </summary>
-public interface IStravaHttpClient : IAsyncDisposable
+public interface IStravaHttpClient : IAsyncDisposable, IDisposable
 {
     /// <summary>
     /// Sets the access token for all subsequent requests.
