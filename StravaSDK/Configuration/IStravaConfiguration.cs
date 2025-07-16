@@ -1,11 +1,30 @@
-﻿namespace StravaSDK.Configuration;
+using StravaSDK.Authentication;
 
+namespace StravaSDK.Configuration;
+
+/// <summary>
+/// Base interface for all Strava client configurations.
+/// </summary>
 public interface IStravaConfiguration
 {
-    string? ClientId { get; set; }
-    string? ClientSecret { get; set; }
-    string? AccessToken { get; set; }
+    /// <summary>
+    /// Gets or sets the redirect URI for OAuth2 flow.
+    /// </summary>
     string? RedirectUri { get; set; }
+
+    /// <summary>
+    /// Gets or sets the maximum number of requests per 15 minutes.
+    /// </summary>
     int? RequestsPerFifteenMinutes { get; set; }
+
+    /// <summary>
+    /// Gets or sets the maximum number of requests per day.
+    /// </summary>
     int? RequestsPerDay { get; set; }
+
+    /// <summary>
+    /// Gets the authentication provider for this configuration.
+    /// </summary>
+    /// <returns>The authentication provider.</returns>
+    IAuthentication GetAuthentication();
 }

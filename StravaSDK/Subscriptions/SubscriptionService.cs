@@ -7,13 +7,9 @@ using StravaSDK.Subscriptions.Models;
 
 namespace StravaSDK.Subscriptions;
 
-public class SubscriptionService : StravaService<SubscriptionService>, ISubscriptionService
+public class SubscriptionService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
+    : StravaService<SubscriptionService>(configuration, stravaHttpClient), ISubscriptionService
 {
-    public SubscriptionService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient) 
-        : base(configuration, stravaHttpClient)
-    {
-    }
-
     public async Task<int> CreateSubscriptionAsync(string callbackUrl, string verifyToken, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(callbackUrl))
@@ -27,8 +23,10 @@ public class SubscriptionService : StravaService<SubscriptionService>, ISubscrip
         }
         
         var url = new StringBuilder("push_subscriptions");
-        url.Append($"?client_id={Configuration.ClientId}");
-        url.Append($"&client_secret={Configuration.ClientSecret}");
+        var oauth2Config = Configuration as IOAuth2Configuration ?? throw new InvalidOperationException("Subscription operations require IOAuth2Configuration");
+        
+        url.Append($"?client_id={oauth2Config.ClientId}");
+        url.Append($"&client_secret={oauth2Config.ClientSecret}");
         url.Append($"&callback_url={HttpUtility.UrlEncode(callbackUrl)}");
         url.Append($"&verify_token={verifyToken}");
         
@@ -44,8 +42,10 @@ public class SubscriptionService : StravaService<SubscriptionService>, ISubscrip
     public async Task<IEnumerable<Subscription>> ListSubscriptionsAsync(CancellationToken cancellationToken)
     {
         var url = new StringBuilder("push_subscriptions");
-        url.Append($"?client_id={Configuration.ClientId}");
-        url.Append($"&client_secret={Configuration.ClientSecret}");
+        var oauth2Config = Configuration as IOAuth2Configuration ?? throw new InvalidOperationException("Subscription operations require IOAuth2Configuration");
+        
+        url.Append($"?client_id={oauth2Config.ClientId}");
+        url.Append($"&client_secret={oauth2Config.ClientSecret}");
         
         var subscriptions = await HttpClient.GetAsync<IEnumerable<Subscription>>(url.ToString(), cancellationToken);
         if (subscriptions == null)
@@ -59,8 +59,10 @@ public class SubscriptionService : StravaService<SubscriptionService>, ISubscrip
     public async Task DeleteSubscriptionAsync(int id, CancellationToken cancellationToken)
     {
         var url = new StringBuilder($"push_subscriptions/{id}");
-        url.Append($"?client_id={Configuration.ClientId}");
-        url.Append($"&client_secret={Configuration.ClientSecret}");
+        var oauth2Config = Configuration as IOAuth2Configuration ?? throw new InvalidOperationException("Subscription operations require IOAuth2Configuration");
+        
+        url.Append($"?client_id={oauth2Config.ClientId}");
+        url.Append($"&client_secret={oauth2Config.ClientSecret}");
 
         await HttpClient.DeleteAsync(url.ToString(), cancellationToken);
     }
