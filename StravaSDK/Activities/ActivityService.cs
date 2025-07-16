@@ -1,4 +1,5 @@
-﻿using StravaSDK.Activities.Models;
+﻿using System.Runtime.CompilerServices;
+using StravaSDK.Activities.Models;
 using StravaSDK.Athletes.Models;
 using StravaSDK.Clients;
 using StravaSDK.Configuration;
@@ -26,6 +27,30 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         return await HttpClient.GetAsync<List<SummaryActivity>>(url, cancellationToken);
     }
 
+    public async IAsyncEnumerable<SummaryActivity> GetAllActivitiesAsync(long? before = null, long? after = null, int perPage = 30, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var page = 1;
+        
+        while (true)
+        {
+            var activities = await ListActivitiesAsync(before, after, page, perPage, cancellationToken);
+            
+            if (activities == null || activities.Count == 0)
+                break;
+            
+            foreach (var activity in activities)
+            {
+                yield return activity;
+            }
+            
+            // If we got fewer results than requested, we've reached the end
+            if (activities.Count < perPage)
+                break;
+            
+            page++;
+        }
+    }
+
     public Task<DetailedActivity?> GetActivityAsync(long id, bool? includeAllEfforts, CancellationToken cancellationToken = default)
     {
         var url = $"activities/{id}";
@@ -51,6 +76,12 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         var url = $"activities/{id}/streams?keys={keyString}&key_by_type=true";
 
         return HttpClient.GetAsync<ActivityStreams>(url, cancellationToken);
+    }
+
+    public Task<ActivityStreams?> GetActivityStreamAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var commonKeys = StreamHelper.GetCommonActivityStreamTypes();
+        return GetActivityStreamAsync(id, commonKeys, cancellationToken);
     }
 
     public Task<DetailedActivity?> CreateActivityAsync(CreateActivityRequest createActivityRequest, CancellationToken cancellationToken = default)

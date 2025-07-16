@@ -1,5 +1,6 @@
 using StravaSDK.Activities.Models;
 using StravaSDK.Clients;
+using StravaSDK.Common;
 using StravaSDK.Configuration;
 using StravaSDK.Extensions;
 using StravaSDK.Segments.Models;
@@ -20,6 +21,7 @@ public sealed class SegmentService(IStravaConfiguration configuration, IStravaHt
     /// <returns>The detailed segment.</returns>
     public Task<DetailedSegment?> GetSegmentAsync(long id, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
         return HttpClient.GetAsync<DetailedSegment>($"segments/{id}", cancellationToken);
     }
 
@@ -56,6 +58,26 @@ public sealed class SegmentService(IStravaConfiguration configuration, IStravaHt
     /// <returns>The segments matching the criteria.</returns>
     public Task<ExploreSegmentsResponse?> ExploreSegmentsAsync(string bounds, string? activityType = null, int? minCat = null, int? maxCat = null, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateBoundsFormat(bounds, nameof(bounds));
+        
+        if (minCat.HasValue)
+        {
+            ValidationHelper.ValidateRange(minCat.Value, 0, 5, nameof(minCat));
+        }
+        
+        if (maxCat.HasValue)
+        {
+            ValidationHelper.ValidateRange(maxCat.Value, 0, 5, nameof(maxCat));
+        }
+        
+        if (!string.IsNullOrEmpty(activityType))
+        {
+            if (activityType != "running" && activityType != "riding")
+            {
+                throw new ArgumentException("Activity type must be 'running' or 'riding'.", nameof(activityType));
+            }
+        }
+
         var url = $"segments/explore?bounds={bounds}";
         
         if (!string.IsNullOrEmpty(activityType))
