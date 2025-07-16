@@ -7,14 +7,28 @@ public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigura
 
     public StravaClientConfigurationBuilder<T> WithClientId(string clientId)
     {
-        _configuration.ClientId = clientId;
+        if (_configuration is IOAuth2Configuration oauth2Config)
+        {
+            oauth2Config.ClientId = clientId;
+        }
+        else
+        {
+            throw new InvalidOperationException("ClientId can only be set on configurations that support OAuth2");
+        }
 
         return this;
     }
     
     public StravaClientConfigurationBuilder<T> WithClientSecret(string clientSecret)
     {
-        _configuration.ClientSecret = clientSecret;
+        if (_configuration is IOAuth2Configuration oauth2Config)
+        {
+            oauth2Config.ClientSecret = clientSecret;
+        }
+        else
+        {
+            throw new InvalidOperationException("ClientSecret can only be set on configurations that support OAuth2");
+        }
 
         return this;
     }
@@ -28,7 +42,14 @@ public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigura
     
     public StravaClientConfigurationBuilder<T> WithAccessToken(string accessToken)
     {
-        _configuration.AccessToken = accessToken;
+        if (_configuration is ITokenConfiguration tokenConfig)
+        {
+            tokenConfig.AccessToken = accessToken;
+        }
+        else
+        {
+            throw new InvalidOperationException("AccessToken can only be set on configurations that support tokens");
+        }
 
         return this;
     }

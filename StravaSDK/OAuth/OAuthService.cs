@@ -22,8 +22,10 @@ public sealed class OAuthService : StravaService<OAuthService>, IOAuthService
         }
         
         var url = new StringBuilder("oauth/token");
-        url.Append($"?client_id={Configuration.ClientId}");
-        url.Append($"&client_secret={Configuration.ClientSecret}");
+        var oauth2Config = Configuration as IOAuth2Configuration ?? throw new InvalidOperationException("OAuth2 operations require IOAuth2Configuration");
+        
+        url.Append($"?client_id={oauth2Config.ClientId}");
+        url.Append($"&client_secret={oauth2Config.ClientSecret}");
         url.Append($"&grant_type=refresh_token");
         url.Append($"&refresh_token={refreshToken}");
         
@@ -43,9 +45,11 @@ public sealed class OAuthService : StravaService<OAuthService>, IOAuthService
 
     public Uri GetRequestAccessUri(Scope scopes, string? state, object? additionalRedirectParameters = null)
     {
+        var oauth2Config = Configuration as IOAuth2Configuration ?? throw new InvalidOperationException("OAuth2 operations require IOAuth2Configuration");
+        
         var url = new StringBuilder("https://www.strava.com/oauth/authorize");
         
-        url.Append($"?client_id={Configuration.ClientId}");
+        url.Append($"?client_id={oauth2Config.ClientId}");
         url.Append($"&redirect_uri={GetEncodedRedirectUrl(Configuration.RedirectUri!, additionalRedirectParameters)}");
         url.Append($"&response_type=code");
         url.Append($"&scope={GetScopeString(scopes)}");
@@ -67,8 +71,10 @@ public sealed class OAuthService : StravaService<OAuthService>, IOAuthService
         }
         
         var url = new StringBuilder("oauth/token");
-        url.Append($"?client_id={Configuration.ClientId}");
-        url.Append($"&client_secret={Configuration.ClientSecret}");
+        var oauth2Config = Configuration as IOAuth2Configuration ?? throw new InvalidOperationException("OAuth2 operations require IOAuth2Configuration");
+        
+        url.Append($"?client_id={oauth2Config.ClientId}");
+        url.Append($"&client_secret={oauth2Config.ClientSecret}");
         url.Append($"&grant_type=authorization_code");
         url.Append($"&code={code}");
         
