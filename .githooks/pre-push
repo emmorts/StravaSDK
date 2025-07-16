@@ -1,18 +1,72 @@
-#!/bin/sh; C:/Program Files/Git/bin/sh.exe
+#!/bin/sh
+#
+# Pre-push hook for StravaSDK
+# Handles automatic version tagging and ensures tags are pushed with commits
+#
 
-PROJECT_FILE=StravaSDK/StravaSDK.csproj
-VERSION_TAG=$(sed -n 's/.*<PackageVersion>\(.*\)<\/PackageVersion>.*/\1/p' $PROJECT_FILE)
+remote="$1"
+url="$2"
+
+# Check if we're in the right directory
+if [ ! -f "StravaSDK/StravaSDK.csproj" ]; then
+    echo "Error: StravaSDK.csproj not found. Please run from repository root."
+    exit 1
+fi
+
+PROJECT_FILE="StravaSDK/StravaSDK.csproj"
+
+# Extract current version from project file
+VERSION_TAG=$(sed -n 's/.*<PackageVersion>\(.*\)<\/PackageVersion>.*/\1/p' "$PROJECT_FILE")
+
+if [ -z "$VERSION_TAG" ]; then
+    echo "Warning: Could not extract PackageVersion from $PROJECT_FILE"
+    exit 0
+fi
 
 TAG_NAME="v$VERSION_TAG"
 
-# Check whether version tag exists
-if git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
-    # tag exists, do nothing
-    echo "Version $VERSION_TAG already tagged."
-else
-    # tag does not exist
-    # add version tag
-    git tag $TAG_NAME
-    git push origin $TAG_NAME
-    echo "Version $VERSION_TAG tagged and pushed."
-fi
+# Check if we need to create and push a tag
+while read local_ref local_sha remote_ref remote_sha; do
+    if [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
+        # Branch is being deleted, skip
+        continue
+    fi
+    
+    # Check if this push includes commits that changed PackageVersion
+    if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
+        # New branch, check all commits
+        range="$local_sha"
+    else
+        # Existing branch, check new commits
+        range="$remote_sha..$local_sha"
+    fi
+    
+    # Check if any commits in this range modified PackageVersion
+    if git log --name-only --pretty=format: "$range" | grep -q "StravaSDK/StravaSDK.csproj"; then
+        if git log -p "$range" -- "$PROJECT_FILE" | grep -q "PackageVersion"; then
+            # PackageVersion was modified in this push
+            
+            # Check if tag already exists locally
+            if git rev-parse --verify "$TAG_NAME" >/dev/null 2>&1; then
+                echo "Version tag $TAG_NAME already exists locally."
+                
+                # Check if tag needs to be pushed
+                if ! git ls-remote --tags "$remote" | grep -q "refs/tags/$TAG_NAME"; then
+                    echo "Pushing tag $TAG_NAME to remote..."
+                    git push "$remote" "$TAG_NAME"
+                else
+                    echo "Tag $TAG_NAME already exists on remote."
+                fi
+            else
+                # Create tag and push it
+                echo "Creating and pushing version tag $TAG_NAME..."
+                git tag "$TAG_NAME"
+                git push "$remote" "$TAG_NAME"
+            fi
+            
+            break
+        fi
+    fi
+done
+
+exit 0
