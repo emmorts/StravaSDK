@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StravaSDK.Configuration;
+using StravaSDK.OAuth;
 
 namespace StravaSDK.TokenManagement;
 
@@ -79,6 +80,9 @@ public static class ServiceCollectionExtensions
 
         services.AddStravaTokenManagement();
 
+        // Add OAuth service for token refresh operations
+        services.AddScoped<IOAuthService, OAuthService>();
+
         services.AddScoped<IStravaConfiguration>(provider =>
         {
             var config = new ManagedStravaClientConfiguration();
@@ -133,6 +137,9 @@ public static class ServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configureOptions);
 
         services.AddStravaTokenManagement<TTokenStore>();
+
+        // Add OAuth service for token refresh operations
+        services.AddScoped<IOAuthService, OAuthService>();
 
         services.AddScoped<IStravaConfiguration>(provider =>
         {

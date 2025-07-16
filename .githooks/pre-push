@@ -19,6 +19,10 @@ fi
 
 # Loop through all refs being pushed
 while read local_ref local_sha remote_ref remote_sha; do
+    # --- Only inspect branch pushes to prevent recursion ---
+    if ! echo "$local_ref" | grep -q 'refs/heads/'; then
+        continue
+    fi
     # --- Improvement: Handle branch deletion ---
     if [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
         # Branch is being deleted, skip
