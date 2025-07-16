@@ -35,8 +35,19 @@ while read local_ref local_sha remote_ref remote_sha; do
     fi
 
     # --- Improvement: Find the specific commit that changed the version ---
-    # Find the newest commit in the range that modified the PackageVersion line
-    COMMIT_TO_TAG=$(git log --first-parent -p --format=%H "$range" -- "$PROJECT_FILE" | grep -B 5 "PackageVersion" | grep -o -E "^[0-9a-f]{40}$" | head -n 1)
+    COMMIT_TO_TAG=""
+    # Get a list of all commits in the push range that touched the project file.
+    COMMITS_TO_CHECK=$(git rev-list "$range" -- "$PROJECT_FILE")
+
+    for commit in $COMMITS_TO_CHECK; do
+        # For each commit, check if its patch contains an addition or deletion of the PackageVersion line.
+        # The `&>/dev/null` suppresses output; we only care if a match is found.
+        if git show "$commit" -- "$PROJECT_FILE" | grep -E '^[+-].*<PackageVersion>' &>/dev/null; then
+            COMMIT_TO_TAG="$commit"
+            # Found the most recent commit that changed the version. Stop searching.
+            break
+        fi
+    done
 
     if [ -z "$COMMIT_TO_TAG" ]; then
         # No commit in this push changed the version file, continue to the next ref
