@@ -1,8 +1,6 @@
 ﻿using StravaSDK.Activities;
 using StravaSDK.Athletes;
-using StravaSDK.Clients;
 using StravaSDK.Clubs;
-using StravaSDK.Configuration;
 using StravaSDK.OAuth;
 using StravaSDK.Routes;
 using StravaSDK.Segments;
@@ -11,49 +9,25 @@ using StravaSDK.Uploads;
 
 namespace StravaSDK;
 
-public class StravaClient : IStravaClient
+public class StravaClient(
+    IActivityService activities,
+    IAthleteService athletes,
+    IClubService clubs,
+    IOAuthService oAuth,
+    IRouteService routes,
+    ISegmentService segments,
+    ISegmentEffortService segmentEfforts,
+    ISubscriptionService subscriptions,
+    IUploadService uploads)
+    : IStravaClient
 {
-    private readonly IStravaHttpClient _stravaHttpClient;
-
-    public StravaClient(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
-    {
-        _stravaHttpClient = stravaHttpClient ?? throw new ArgumentNullException(nameof(stravaHttpClient));
-        
-        if (configuration is ITokenConfiguration tokenConfig && !string.IsNullOrEmpty(tokenConfig.AccessToken))
-        {
-            stravaHttpClient.SetAccessToken(tokenConfig.AccessToken);
-        }
-        
-        if (configuration is { RequestsPerDay: not null, RequestsPerFifteenMinutes: not null })
-        {
-            stravaHttpClient.AddRateLimiter(configuration.RequestsPerDay.Value, configuration.RequestsPerFifteenMinutes.Value);
-        }
-        
-        Activities = new ActivityService(configuration, stravaHttpClient);
-        Athletes = new AthleteService(configuration, stravaHttpClient);
-        Clubs = new ClubService(configuration, stravaHttpClient);
-        OAuth = new OAuthService(configuration, stravaHttpClient);
-        Routes = new RouteService(configuration, stravaHttpClient);
-        Segments = new SegmentService(configuration, stravaHttpClient);
-        SegmentEfforts = new SegmentEffortService(configuration, stravaHttpClient);
-        Subscriptions = new SubscriptionService(configuration, stravaHttpClient);
-        Uploads = new UploadService(configuration, stravaHttpClient);
-    }
-
-    public IActivityService Activities { get; }
-    public IAthleteService Athletes { get; }
-    public IClubService Clubs { get; }
-    public IOAuthService OAuth { get; }
-    public IRouteService Routes { get; }
-    public ISegmentService Segments { get; }
-    public ISegmentEffortService SegmentEfforts { get; }
-    public ISubscriptionService Subscriptions { get; }
-    public IUploadService Uploads { get; }
-
-    public async ValueTask DisposeAsync()
-    {
-        await _stravaHttpClient.DisposeAsync();
-        
-        GC.SuppressFinalize(this);
-    }
+    public IActivityService Activities { get; } = activities;
+    public IAthleteService Athletes { get; } = athletes;
+    public IClubService Clubs { get; } = clubs;
+    public IOAuthService OAuth { get; } = oAuth;
+    public IRouteService Routes { get; } = routes;
+    public ISegmentService Segments { get; } = segments;
+    public ISegmentEffortService SegmentEfforts { get; } = segmentEfforts;
+    public ISubscriptionService Subscriptions { get; } = subscriptions;
+    public IUploadService Uploads { get; } = uploads;
 }

@@ -10,14 +10,14 @@ namespace StravaSDK.Tests.Subscriptions
     [TestFixture]
     public class SubscriptionServiceTests
     {
-        private Mock<IStravaHttpClient> _mockHttpClient;
+        private Mock<IAuthenticationApiClient> _mockHttpClient;
         private OAuth2StravaClientConfiguration _oauthConfig;
         private ISubscriptionService _subscriptionService;
 
         [SetUp]
         public void Setup()
         {
-            _mockHttpClient = new Mock<IStravaHttpClient>();
+            _mockHttpClient = new Mock<IAuthenticationApiClient>();
             _oauthConfig = new OAuth2StravaClientConfiguration
             {
                 ClientId = "test_client_id",

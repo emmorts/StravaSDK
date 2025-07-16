@@ -9,7 +9,7 @@ using StravaSDK.Uploads;
 
 namespace StravaSDK;
 
-public interface IStravaClient : IAsyncDisposable
+public interface IStravaClient
 {
     IActivityService Activities { get; }
     IAthleteService Athletes { get; }

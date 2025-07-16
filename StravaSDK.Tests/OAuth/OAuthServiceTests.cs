@@ -9,14 +9,14 @@ namespace StravaSDK.Tests.OAuth
     [TestFixture]
     public class OAuthServiceTests
     {
-        private Mock<IStravaHttpClient> _mockHttpClient;
+        private Mock<IAuthenticationApiClient> _mockHttpClient;
         private OAuth2StravaClientConfiguration _oauthConfig;
         private IOAuthService _oauthService;
 
         [SetUp]
         public void Setup()
         {
-            _mockHttpClient = new Mock<IStravaHttpClient>();
+            _mockHttpClient = new Mock<IAuthenticationApiClient>();
             _oauthConfig = new OAuth2StravaClientConfiguration
             {
                 ClientId = "test_client_id",
