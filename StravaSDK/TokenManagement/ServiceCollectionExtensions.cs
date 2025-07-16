@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using StravaSDK.Clients;
 using StravaSDK.Configuration;
 using StravaSDK.OAuth;
 
@@ -80,8 +82,28 @@ public static class ServiceCollectionExtensions
 
         services.AddStravaTokenManagement();
 
+        // Add HTTP client for Strava API calls
+        services.AddHttpClient<IStravaHttpClient, StravaHttpClient>((provider, client) =>
+        {
+            // Configure the HttpClient if needed
+        });
+        
+        services.AddScoped<IStravaHttpClient>(provider =>
+        {
+            var httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
+            var httpClient = httpClientFactory.CreateClient(nameof(StravaHttpClient));
+            var logger = provider.GetRequiredService<ILogger<StravaHttpClient>>();
+            var configuration = provider.GetRequiredService<IStravaConfiguration>();
+            var tokenManager = provider.GetRequiredService<ITokenManager>();
+            var tokenStore = provider.GetRequiredService<ITokenStore>();
+            
+            return new StravaHttpClient(httpClient, logger, tokenManager, tokenStore, configuration);
+        });
+
         // Add OAuth service for token refresh operations
         services.AddScoped<IOAuthService, OAuthService>();
+
+        services.AddScoped<StravaClientFactory>();
 
         services.AddScoped<IStravaConfiguration>(provider =>
         {
@@ -138,8 +160,28 @@ public static class ServiceCollectionExtensions
 
         services.AddStravaTokenManagement<TTokenStore>();
 
+        // Add HTTP client for Strava API calls
+        services.AddHttpClient<IStravaHttpClient, StravaHttpClient>((provider, client) =>
+        {
+            // Configure the HttpClient if needed
+        });
+        
+        services.AddScoped<IStravaHttpClient>(provider =>
+        {
+            var httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
+            var httpClient = httpClientFactory.CreateClient(nameof(StravaHttpClient));
+            var logger = provider.GetRequiredService<ILogger<StravaHttpClient>>();
+            var configuration = provider.GetRequiredService<IStravaConfiguration>();
+            var tokenManager = provider.GetRequiredService<ITokenManager>();
+            var tokenStore = provider.GetRequiredService<ITokenStore>();
+            
+            return new StravaHttpClient(httpClient, logger, tokenManager, tokenStore, configuration);
+        });
+
         // Add OAuth service for token refresh operations
         services.AddScoped<IOAuthService, OAuthService>();
+
+        services.AddScoped<StravaClientFactory>();
 
         services.AddScoped<IStravaConfiguration>(provider =>
         {
