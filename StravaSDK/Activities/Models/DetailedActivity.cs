@@ -1,6 +1,7 @@
 ﻿using System.Text.Json.Serialization;
 using StravaSDK.Athletes.Models;
 using StravaSDK.Segments.Models;
+using StravaSDK.Gear.Models;
 
 namespace StravaSDK.Activities.Models;
 
@@ -10,14 +11,15 @@ public record DetailedActivity
     [JsonPropertyName("external_id")] public string ExternalId { get; init; }
     [JsonPropertyName("upload_id")] public long? UploadId { get; init; }
     [JsonPropertyName("upload_id_str")] public string UploadIdStr { get; init; }
-    [JsonPropertyName("athlete_id")] public MetaAthlete Athlete { get; init; }
+    [JsonPropertyName("athlete")] public MetaAthlete Athlete { get; init; }
     [JsonPropertyName("name")] public string Name { get; init; }
     [JsonPropertyName("distance")] public decimal Distance { get; init; }
-    [JsonPropertyName("moving_time")] public long MovingTime { get; init; }
-    [JsonPropertyName("elapsed_time")] public long ElapsedTime { get; init; }
+    [JsonPropertyName("moving_time")] public int MovingTime { get; init; }
+    [JsonPropertyName("elapsed_time")] public int ElapsedTime { get; init; }
     [JsonPropertyName("total_elevation_gain")] public decimal TotalElevationGain { get; init; }
     [JsonPropertyName("elev_high")] public decimal ElevationHigh { get; init; }
     [JsonPropertyName("elev_low")] public decimal ElevationLow { get; init; }
+    [JsonPropertyName("type")] public ActivityType Type { get; init; }
     [JsonPropertyName("sport_type")] public ActivityType SportType { get; init; } 
     [JsonPropertyName("start_date")] public DateTime StartDate { get; init; }
     [JsonPropertyName("start_date_local")] public DateTime StartDateLocal { get; init; }
@@ -46,6 +48,8 @@ public record DetailedActivity
     [JsonPropertyName("has_kudoed")] public bool HasKudoed { get; init; }
     [JsonPropertyName("hide_from_home")] public bool HideFromHome { get; init; }
     [JsonPropertyName("gear_id")] public string GearId { get; init; }
+    [JsonPropertyName("gear")] public SummaryGear? Gear { get; init; }
+    [JsonPropertyName("photos")] public PhotosSummary? Photos { get; init; }
     [JsonPropertyName("kilojoules")] public decimal Kilojoules { get; init; }
     [JsonPropertyName("average_watts")] public decimal AverageWatts { get; init; }
     [JsonPropertyName("device_watts")] public bool DeviceWatts { get; init; }
