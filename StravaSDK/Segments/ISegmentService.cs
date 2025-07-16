@@ -1,0 +1,56 @@
+using StravaSDK.Activities.Models;
+using StravaSDK.Segments.Models;
+
+namespace StravaSDK.Segments;
+
+/// <summary>
+/// Service for managing segments.
+/// </summary>
+public interface ISegmentService : IStravaService<SegmentService>
+{
+    /// <summary>
+    /// Returns a segment using its identifier. Requires read_all scope for private segments.
+    /// </summary>
+    /// <param name="id">The identifier of the segment.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The detailed segment.</returns>
+    Task<DetailedSegment?> GetSegmentAsync(long id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the given segment's streams. Requires read_all scope for private segments.
+    /// </summary>
+    /// <param name="id">The identifier of the segment.</param>
+    /// <param name="keys">The types of streams to return. For segments, only distance, latlng, and altitude are supported.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The requested streams.</returns>
+    Task<ActivityStreams?> GetSegmentStreamsAsync(long id, IEnumerable<StreamType> keys, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the top 10 segments matching a given criteria. Requires read_all scope.
+    /// </summary>
+    /// <param name="bounds">The latitude and longitude for two points describing a rectangular boundary for the search: [southwest corner latitude, southwest corner longitude, northeast corner latitude, northeast corner longitude].</param>
+    /// <param name="activityType">Desired activity type. May be "running" or "riding".</param>
+    /// <param name="minCat">The minimum climb category. 0 = uncategorized, 1 = Category 4, 2 = Category 3, 3 = Category 2, 4 = Category 1, 5 = Hors Catégorie.</param>
+    /// <param name="maxCat">The maximum climb category. 0 = uncategorized, 1 = Category 4, 2 = Category 3, 3 = Category 2, 4 = Category 1, 5 = Hors Catégorie.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The segments matching the criteria.</returns>
+    Task<ExploreSegmentsResponse?> ExploreSegmentsAsync(string bounds, string? activityType = null, int? minCat = null, int? maxCat = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns a list of the segments starred by the authenticated athlete. Requires read_all scope.
+    /// </summary>
+    /// <param name="page">The page number to return.</param>
+    /// <param name="perPage">The number of items per page.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The starred segments.</returns>
+    Task<IList<StarredSegment>?> GetStarredSegmentsAsync(int page = 1, int perPage = 30, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stars or unstars a segment. Requires profile:write scope.
+    /// </summary>
+    /// <param name="id">The identifier of the segment.</param>
+    /// <param name="starred">Whether to star the segment.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The response indicating the current starred state.</returns>
+    Task<StarSegmentResponse?> StarSegmentAsync(long id, bool starred, CancellationToken cancellationToken = default);
+}

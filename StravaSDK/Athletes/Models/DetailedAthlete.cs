@@ -6,27 +6,41 @@ using StravaSDK.Gear.Models;
 
 namespace StravaSDK.Athletes.Models;
 
-public record DetailedAthlete
+/// <summary>
+/// Represents a detailed athlete with complete profile information.
+/// </summary>
+public record DetailedAthlete : SummaryAthlete
 {
-    [JsonPropertyName("id")] public long Id { get; init; }
-    [JsonPropertyName("resource_state")] public int ResourceState { get; init; }
-    [JsonPropertyName("firstname")] public string FirstName { get; init; }
-    [JsonPropertyName("lastname")] public string LastName { get; init; }
-    [JsonPropertyName("profile_medium")] public string ProfileMedium { get; init; }
-    [JsonPropertyName("profile")] public string Profile { get; init; }
-    [JsonPropertyName("city")] public string City { get; init; }
-    [JsonPropertyName("state")] public string State { get; init; }
-    [JsonPropertyName("country")] public string Country { get; init; }
-    [JsonPropertyName("sex")] public string Sex { get; init; }
-    [JsonPropertyName("summit")] public bool Summit { get; init; }
-    [JsonPropertyName("created_at")] public DateTime CreatedAt { get; init; }
-    [JsonPropertyName("updated_at")] public DateTime UpdatedAt { get; init; }
+    /// <summary>
+    /// The number of followers for the athlete.
+    /// </summary>
     [JsonPropertyName("follower_count")] public int FollowerCount { get; init; }
+    /// <summary>
+    /// The number of friends for the athlete.
+    /// </summary>
     [JsonPropertyName("friend_count")] public int FriendCount { get; init; }
+    /// <summary>
+    /// The athlete's preferred measurement system (feet or meters).
+    /// </summary>
     [JsonPropertyName("measurement_preference")] public string MeasurementPreference { get; init; }
+    /// <summary>
+    /// The athlete's functional threshold power (FTP) in watts.
+    /// </summary>
     [JsonPropertyName("ftp")] public int? Ftp { get; init; }
+    /// <summary>
+    /// The athlete's weight in kilograms.
+    /// </summary>
     [JsonPropertyName("weight")] public decimal? Weight { get; init; }
+    /// <summary>
+    /// The athlete's bikes.
+    /// </summary>
     [JsonPropertyName("bikes")] public List<SummaryGear> Bikes { get; init; }
+    /// <summary>
+    /// The athlete's shoes.
+    /// </summary>
     [JsonPropertyName("shoes")] public List<SummaryGear> Shoes { get; init; }
+    /// <summary>
+    /// The athlete's clubs.
+    /// </summary>
     [JsonPropertyName("clubs")] public List<SummaryClub> Clubs { get; init; }
 }
