@@ -36,6 +36,15 @@ public interface IRouteService
     /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
     /// <returns>The GPX file contents as a string.</returns>
     Task<string> ExportRouteAsGpxAsync(long id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Exports a route as a GPX file and returns it as a stream.
+    /// Requires read_all scope for private routes.
+    /// </summary>
+    /// <param name="id">The identifier of the route.</param>
+    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
+    /// <returns>The GPX file contents as a stream.</returns>
+    Task<Stream> ExportRouteAsGpxStreamAsync(long id, CancellationToken cancellationToken = default);
     
     /// <summary>
     /// Exports a route as a TCX file.
@@ -45,6 +54,15 @@ public interface IRouteService
     /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
     /// <returns>The TCX file contents as a string.</returns>
     Task<string> ExportRouteAsTcxAsync(long id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Exports a route as a TCX file and returns it as a stream.
+    /// Requires read_all scope for private routes.
+    /// </summary>
+    /// <param name="id">The identifier of the route.</param>
+    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
+    /// <returns>The TCX file contents as a stream.</returns>
+    Task<Stream> ExportRouteAsTcxStreamAsync(long id, CancellationToken cancellationToken = default);
     
     /// <summary>
     /// Returns the given route's streams. Requires read_all scope for private routes.

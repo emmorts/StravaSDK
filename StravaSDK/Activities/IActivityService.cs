@@ -15,6 +15,16 @@ public interface IActivityService : IStravaService<ActivityService>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A list of activities.</returns>
     Task<IList<SummaryActivity>?> ListActivitiesAsync(long? before = null, long? after = null, int page = 1, int perPage = 30, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns all the authenticated athlete's activities as an async enumerable.
+    /// </summary>
+    /// <param name="before">An epoch timestamp to use for filtering activities that have taken place before a certain time. </param>
+    /// <param name="after">An epoch timestamp to use for filtering activities that have taken place after a certain time. </param>
+    /// <param name="perPage">The number of items per page.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>An async enumerable of activities.</returns>
+    IAsyncEnumerable<SummaryActivity> GetAllActivitiesAsync(long? before = null, long? after = null, int perPage = 30, CancellationToken cancellationToken = default);
     
     /// <summary>
     /// Returns the given activity that is owned by the authenticated athlete. Requires activity:read for Everyone and Followers activities. Requires activity:read_all for Only Me activities.
@@ -33,6 +43,14 @@ public interface IActivityService : IStravaService<ActivityService>
     /// <param name="cancellationToken"></param>
     /// <returns>The activity's requested streams</returns>
     Task<ActivityStreams?> GetActivityStreamAsync(long id, IEnumerable<StreamType> keys, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the given activity's common streams (time, distance, latlng, altitude, heartrate, watts). Requires activity:read for Everyone and Followers activities. Requires activity:read_all for Only Me activities.
+    /// </summary>
+    /// <param name="id">The identifier of the activity</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns>The activity's common streams</returns>
+    Task<ActivityStreams?> GetActivityStreamAsync(long id, CancellationToken cancellationToken = default);
     
     /// <summary>
     /// Creates a manual activity for an athlete, requires activity:write scope.
