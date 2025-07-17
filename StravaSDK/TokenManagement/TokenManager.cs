@@ -24,38 +24,38 @@ public sealed class TokenManager : ITokenManager
     }
 
     /// <inheritdoc />
-    public async Task<string> GetValidAccessTokenAsync(string userId, CancellationToken cancellationToken = default)
+    public async Task<string> GetValidAccessTokenAsync(string clientId, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(userId);
+        ArgumentException.ThrowIfNullOrEmpty(clientId);
 
-        var token = await _tokenStore.GetTokenAsync(userId, cancellationToken);
+        var token = await _tokenStore.GetTokenAsync(clientId, cancellationToken);
         if (token is null)
         {
-            throw new TokenNotFoundException($"No token found for user: {userId}");
+            throw new TokenNotFoundException($"No token found for client: {clientId}");
         }
 
-        if (!token.IsExpired && !token.IsNearExpiration)
+        if (token is { IsExpired: false, IsNearExpiration: false })
         {
             return token.AccessToken;
         }
 
-        var semaphore = _refreshSemaphores.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
+        var semaphore = _refreshSemaphores.GetOrAdd(clientId, _ => new SemaphoreSlim(1, 1));
         await semaphore.WaitAsync(cancellationToken);
 
         try
         {
-            var currentToken = await _tokenStore.GetTokenAsync(userId, cancellationToken);
+            var currentToken = await _tokenStore.GetTokenAsync(clientId, cancellationToken);
             if (currentToken is null)
             {
-                throw new TokenNotFoundException($"No token found for user: {userId}");
+                throw new TokenNotFoundException($"No token found for client: {clientId}");
             }
 
-            if (!currentToken.IsExpired && !currentToken.IsNearExpiration)
+            if (currentToken is { IsExpired: false, IsNearExpiration: false })
             {
                 return currentToken.AccessToken;
             }
 
-            return await RefreshTokenInternalAsync(userId, currentToken, cancellationToken);
+            return await RefreshTokenInternalAsync(clientId, currentToken, cancellationToken);
         }
         finally
         {
@@ -64,50 +64,50 @@ public sealed class TokenManager : ITokenManager
     }
 
     /// <inheritdoc />
-    public async Task StoreTokenAsync(string userId, OAuthToken token, CancellationToken cancellationToken = default)
+    public async Task StoreTokenAsync(string clientId, OAuthToken token, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(userId);
+        ArgumentException.ThrowIfNullOrEmpty(clientId);
         ArgumentNullException.ThrowIfNull(token);
 
-        await _tokenStore.StoreTokenAsync(userId, token, cancellationToken);
+        await _tokenStore.StoreTokenAsync(clientId, token, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task RemoveTokenAsync(string userId, CancellationToken cancellationToken = default)
+    public async Task RemoveTokenAsync(string clientId, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(userId);
+        ArgumentException.ThrowIfNullOrEmpty(clientId);
 
-        await _tokenStore.RemoveTokenAsync(userId, cancellationToken);
+        await _tokenStore.RemoveTokenAsync(clientId, cancellationToken);
         
-        if (_refreshSemaphores.TryRemove(userId, out var semaphore))
+        if (_refreshSemaphores.TryRemove(clientId, out var semaphore))
         {
             semaphore.Dispose();
         }
     }
 
     /// <inheritdoc />
-    public async Task<string> RefreshTokenAsync(string userId, CancellationToken cancellationToken = default)
+    public async Task<string> RefreshTokenAsync(string clientId, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(userId);
+        ArgumentException.ThrowIfNullOrEmpty(clientId);
 
-        var token = await _tokenStore.GetTokenAsync(userId, cancellationToken);
+        var token = await _tokenStore.GetTokenAsync(clientId, cancellationToken);
         if (token is null)
         {
-            throw new TokenNotFoundException($"No token found for user: {userId}");
+            throw new TokenNotFoundException($"No token found for client: {clientId}");
         }
 
-        var semaphore = _refreshSemaphores.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
+        var semaphore = _refreshSemaphores.GetOrAdd(clientId, _ => new SemaphoreSlim(1, 1));
         await semaphore.WaitAsync(cancellationToken);
 
         try
         {
-            var currentToken = await _tokenStore.GetTokenAsync(userId, cancellationToken);
+            var currentToken = await _tokenStore.GetTokenAsync(clientId, cancellationToken);
             if (currentToken is null)
             {
-                throw new TokenNotFoundException($"No token found for user: {userId}");
+                throw new TokenNotFoundException($"No token found for client: {clientId}");
             }
 
-            return await RefreshTokenInternalAsync(userId, currentToken, cancellationToken);
+            return await RefreshTokenInternalAsync(clientId, currentToken, cancellationToken);
         }
         finally
         {
@@ -115,19 +115,27 @@ public sealed class TokenManager : ITokenManager
         }
     }
 
-    private async Task<string> RefreshTokenInternalAsync(string userId, OAuthToken currentToken, CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public async Task<bool> HasTokenAsync(string clientId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(clientId);
+
+        return await _tokenStore.HasTokenAsync(clientId, cancellationToken);
+    }
+
+    private async Task<string> RefreshTokenInternalAsync(string clientId, OAuthToken currentToken, CancellationToken cancellationToken)
     {
         try
         {
             var refreshResponse = await _oauthService.RefreshTokenAsync(currentToken.RefreshToken, cancellationToken);
             var newToken = OAuthToken.FromRefreshTokenResponse(refreshResponse);
             
-            await _tokenStore.StoreTokenAsync(userId, newToken, cancellationToken);
+            await _tokenStore.StoreTokenAsync(clientId, newToken, cancellationToken);
             return newToken.AccessToken;
         }
         catch (Exception ex)
         {
-            throw new TokenRefreshException($"Failed to refresh token for user: {userId}", ex);
+            throw new TokenRefreshException($"Failed to refresh token for client: {clientId}", ex);
         }
     }
 }

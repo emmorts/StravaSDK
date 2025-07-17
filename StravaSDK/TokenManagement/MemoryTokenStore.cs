@@ -14,30 +14,38 @@ public sealed class MemoryTokenStore : ITokenStore
     private readonly ConcurrentDictionary<string, OAuthToken> _tokens = new();
 
     /// <inheritdoc />
-    public Task StoreTokenAsync(string userId, OAuthToken token, CancellationToken cancellationToken = default)
+    public Task StoreTokenAsync(string clientId, OAuthToken token, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(userId);
+        ArgumentException.ThrowIfNullOrEmpty(clientId);
         ArgumentNullException.ThrowIfNull(token);
 
-        _tokens.AddOrUpdate(userId, token, (_, _) => token);
+        _tokens.AddOrUpdate(clientId, token, (_, _) => token);
         return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public Task<OAuthToken?> GetTokenAsync(string userId, CancellationToken cancellationToken = default)
+    public Task<OAuthToken?> GetTokenAsync(string clientId, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(userId);
+        ArgumentException.ThrowIfNullOrEmpty(clientId);
 
-        _tokens.TryGetValue(userId, out var token);
+        _tokens.TryGetValue(clientId, out var token);
         return Task.FromResult(token);
     }
 
     /// <inheritdoc />
-    public Task RemoveTokenAsync(string userId, CancellationToken cancellationToken = default)
+    public Task RemoveTokenAsync(string clientId, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(userId);
+        ArgumentException.ThrowIfNullOrEmpty(clientId);
 
-        _tokens.TryRemove(userId, out _);
+        _tokens.TryRemove(clientId, out _);
         return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task<bool> HasTokenAsync(string clientId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(clientId);
+
+        return Task.FromResult(_tokens.ContainsKey(clientId));
     }
 }

@@ -99,8 +99,7 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
 
     private static string GetScopeString(Scope scopes)
     {
-        var listOfScopes = Enum.GetValues(typeof(Scope))
-            .Cast<Scope>()
+        var listOfScopes = Enum.GetValues<Scope>()
             .Where(s => scopes.HasFlag(s))
             .Select(MapScope)
             .ToList();
