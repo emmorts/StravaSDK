@@ -6,47 +6,47 @@ namespace StravaSDK.TokenManagement;
 public interface ITokenManager
 {
     /// <summary>
-    /// Gets a valid access token for the specified user, automatically refreshing if necessary.
+    /// Gets a valid access token for the specified key, automatically refreshing if necessary.
     /// </summary>
-    /// <param name="clientId">The unique identifier for the user.</param>
+    /// <param name="key">The unique identifier for the access token.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the access token.</returns>
-    /// <exception cref="TokenNotFoundException">Thrown when no token is found for the user.</exception>
+    /// <exception cref="TokenNotFoundException">Thrown when no token is found for the provided key.</exception>
     /// <exception cref="TokenRefreshException">Thrown when token refresh fails.</exception>
-    Task<string> GetValidAccessTokenAsync(string clientId, CancellationToken cancellationToken = default);
+    Task<string> GetValidAccessTokenAsync(string key, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Stores an OAuth token for the specified user.
+    /// Stores an OAuth token for the specified key.
     /// </summary>
-    /// <param name="clientId">The unique identifier for the user.</param>
+    /// <param name="key">The unique identifier for the access token.</param>
     /// <param name="token">The OAuth token to store.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that represents the asynchronous store operation.</returns>
-    Task StoreTokenAsync(string clientId, OAuthToken token, CancellationToken cancellationToken = default);
+    Task StoreTokenAsync(string key, OAuthToken token, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Removes an OAuth token for the specified user.
+    /// Removes an OAuth token for the specified key.
     /// </summary>
-    /// <param name="clientId">The unique identifier for the user.</param>
+    /// <param name="key">The unique identifier for the access token.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that represents the asynchronous remove operation.</returns>
-    Task RemoveTokenAsync(string clientId, CancellationToken cancellationToken = default);
+    Task RemoveTokenAsync(string key, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Manually refreshes the token for the specified user.
+    /// Manually refreshes the token for the specified key.
     /// </summary>
-    /// <param name="clientId">The unique identifier for the user.</param>
+    /// <param name="key">The unique identifier for the access token.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that represents the asynchronous refresh operation. The task result contains the new access token.</returns>
-    /// <exception cref="TokenNotFoundException">Thrown when no token is found for the user.</exception>
+    /// <exception cref="TokenNotFoundException">Thrown when no token is found for the provided key.</exception>
     /// <exception cref="TokenRefreshException">Thrown when token refresh fails.</exception>
-    Task<string> RefreshTokenAsync(string clientId, CancellationToken cancellationToken = default);
+    Task<string> RefreshTokenAsync(string key, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Checks whether a token exists for the specified user.
+    /// Checks whether a token exists for the specified key.
     /// </summary>
-    /// <param name="clientId">The unique identifier for the user.</param>
+    /// <param name="key">The unique identifier for the access token.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains true if a token exists; otherwise, false.</returns>
-    Task<bool> HasTokenAsync(string clientId, CancellationToken cancellationToken = default);
+    Task<bool> HasTokenAsync(string key, CancellationToken cancellationToken = default);
 }

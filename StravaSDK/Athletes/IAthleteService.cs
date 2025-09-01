@@ -9,7 +9,7 @@ public interface IAthleteService : IStravaService<AthleteService>
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Currently authenticated athlete.</returns>
-    Task<DetailedAthlete?> GetAuthenticatedAthlete(CancellationToken cancellationToken = default);
+    Task<DetailedAthlete?> GetAuthenticatedAthleteAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns the authenticated athlete's heart rate and power zones. Requires profile:read_all scope.

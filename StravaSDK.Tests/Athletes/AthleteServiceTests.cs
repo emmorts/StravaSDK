@@ -29,7 +29,7 @@ namespace StravaSDK.Tests.Athletes
             _mockHttpClient.Setup(c => c.GetAsync<DetailedAthlete>(expectedUrl, It.IsAny<CancellationToken>()))
                            .ReturnsAsync(detailedAthlete);
 
-            var result = await _athleteService.GetAuthenticatedAthlete(CancellationToken.None);
+            var result = await _athleteService.GetAuthenticatedAthleteAsync(CancellationToken.None);
 
             Assert.That(result, Is.Not.Null);
             Assert.That(result.Id, Is.EqualTo(detailedAthlete.Id));
