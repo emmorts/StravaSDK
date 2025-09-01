@@ -14,38 +14,38 @@ public sealed class MemoryTokenStore : ITokenStore
     private readonly ConcurrentDictionary<string, OAuthToken> _tokens = new();
 
     /// <inheritdoc />
-    public Task StoreTokenAsync(string clientId, OAuthToken token, CancellationToken cancellationToken = default)
+    public Task StoreTokenAsync(string key, OAuthToken token, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(clientId);
+        ArgumentException.ThrowIfNullOrEmpty(key);
         ArgumentNullException.ThrowIfNull(token);
 
-        _tokens.AddOrUpdate(clientId, token, (_, _) => token);
+        _tokens.AddOrUpdate(key, token, (_, _) => token);
         return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public Task<OAuthToken?> GetTokenAsync(string clientId, CancellationToken cancellationToken = default)
+    public Task<OAuthToken?> GetTokenAsync(string key, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(clientId);
+        ArgumentException.ThrowIfNullOrEmpty(key);
 
-        _tokens.TryGetValue(clientId, out var token);
+        _tokens.TryGetValue(key, out var token);
         return Task.FromResult(token);
     }
 
     /// <inheritdoc />
-    public Task RemoveTokenAsync(string clientId, CancellationToken cancellationToken = default)
+    public Task RemoveTokenAsync(string key, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(clientId);
+        ArgumentException.ThrowIfNullOrEmpty(key);
 
-        _tokens.TryRemove(clientId, out _);
+        _tokens.TryRemove(key, out _);
         return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public Task<bool> HasTokenAsync(string clientId, CancellationToken cancellationToken = default)
+    public Task<bool> HasTokenAsync(string key, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(clientId);
+        ArgumentException.ThrowIfNullOrEmpty(key);
 
-        return Task.FromResult(_tokens.ContainsKey(clientId));
+        return Task.FromResult(_tokens.ContainsKey(key));
     }
 }

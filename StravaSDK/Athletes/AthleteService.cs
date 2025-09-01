@@ -4,14 +4,10 @@ using StravaSDK.Configuration;
 
 namespace StravaSDK.Athletes;
 
-public sealed class AthleteService : StravaService<AthleteService>, IAthleteService
+public sealed class AthleteService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
+    : StravaService<AthleteService>(configuration, stravaHttpClient), IAthleteService
 {
-    public AthleteService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient) 
-        : base(configuration, stravaHttpClient)
-    {
-    }
-    
-    public Task<DetailedAthlete?> GetAuthenticatedAthlete(CancellationToken cancellationToken = default)
+    public Task<DetailedAthlete?> GetAuthenticatedAthleteAsync(CancellationToken cancellationToken = default)
     {
         return HttpClient.GetAsync<DetailedAthlete>("athlete", cancellationToken);
     }
