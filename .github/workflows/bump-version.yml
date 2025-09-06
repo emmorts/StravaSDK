@@ -16,28 +16,21 @@ jobs:
           fetch-depth: 0
 
       - name: Bump version
+        id: bump_version
         run: |
           pwsh ./bump-version.ps1
         shell: bash
-
-      - name: Get new version
-        id: get_version
-        run: |
-          $xml = [xml](Get-Content -Path StravaSDK/StravaSDK.csproj)
-          $version = $xml.Project.PropertyGroup.PackageVersion
-          echo "version=$version" >> $GITHUB_OUTPUT
-        shell: pwsh
 
       - name: Commit changes
         run: |
           git config --global user.name 'github-actions[bot]'
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
           git add StravaSDK/StravaSDK.csproj
-          git commit -m "Bump version to ${{ steps.get_version.outputs.version }}"
+          git commit -m "Bump version to ${{ steps.bump_version.outputs.version }}"
 
       - name: Create tag
         run: |
-          git tag -a "v${{ steps.get_version.outputs.version }}" -m "Version ${{ steps.get_version.outputs.version }}"
+          git tag -a "v${{ steps.bump_version.outputs.version }}" -m "Version ${{ steps.bump_version.outputs.version }}"
 
       - name: Push changes
         run: |

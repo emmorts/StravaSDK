@@ -8,3 +8,7 @@ $csproj.Project.PropertyGroup.PackageVersion = $newVersion
 $csproj.Save("StravaSDK/StravaSDK.csproj")
 
 Write-Host "Version bumped to $newVersion"
+
+if ($env:GITHUB_OUTPUT) {
+    echo "version=$newVersion" >> $env:GITHUB_OUTPUT
+}
