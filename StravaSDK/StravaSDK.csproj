@@ -6,16 +6,16 @@
     <Title>StravaSDK</Title>
     <Authors>Tomas Stropus</Authors>
     <Description>Simple C# wrapper for Strava's v3 API</Description>
-    <PackageVersion>0.0.26</PackageVersion>
+    <PackageVersion>0.0.27</PackageVersion>
     <FileVersion>1.0.0</FileVersion>
     <TargetFramework>net9.0</TargetFramework>
     <LangVersion>default</LangVersion>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.9" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.9" />
-    <PackageReference Include="System.Threading.RateLimiting" Version="9.0.9" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.10" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.10" />
+    <PackageReference Include="System.Threading.RateLimiting" Version="9.0.10" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="nupkgs\**" />
