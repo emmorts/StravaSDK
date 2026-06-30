@@ -3,7 +3,7 @@ using StravaSDK.Serialization;
 
 namespace StravaSDK.Activities.Models;
 
-[JsonConverter(typeof(TolerantActivityTypeConverter))]
+[JsonConverter(typeof(TolerantEnumConverter<ActivityType>))]
 public enum ActivityType
 {
     Unknown,

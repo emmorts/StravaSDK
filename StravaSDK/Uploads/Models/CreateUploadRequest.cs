@@ -46,6 +46,16 @@ public class CreateUploadRequest
     /// The desired external identifier of the resulting activity.
     /// </summary>
     public string? ExternalId { get; set; }
+
+    /// <summary>
+    /// Overrides sport type detected from file. Case-sensitive PascalCase values (e.g. GravelRide).
+    /// </summary>
+    public string? SportType { get; set; }
+
+    /// <summary>
+    /// Deprecated: prefer SportType. Ignored when SportType is set.
+    /// </summary>
+    public string? ActivityType { get; set; }
 }
 
 /// <summary>
@@ -81,5 +91,10 @@ public enum DataType
     /// <summary>
     /// Compressed GPX file format.
     /// </summary>
-    GpxGz
+    GpxGz,
+
+    /// <summary>
+    /// JSON file format for strength training activities.
+    /// </summary>
+    Json
 }

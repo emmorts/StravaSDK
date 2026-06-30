@@ -9,4 +9,5 @@ public record RefreshTokenResponse
     [JsonPropertyName("refresh_token")] public string RefreshToken { get; init; }
     [JsonPropertyName("expires_at")] public int ExpiresAt { get; init; }
     [JsonPropertyName("expires_in")] public int ExpiresIn { get; init; }
+    [JsonPropertyName("scope")] public string Scope { get; init; }
 }

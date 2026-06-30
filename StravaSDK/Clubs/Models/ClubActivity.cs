@@ -20,7 +20,7 @@ public record ClubActivity
     [JsonPropertyName("elapsed_time")] public int ElapsedTime { get; init; }
     [JsonPropertyName("total_elevation_gain")] public decimal TotalElevationGain { get; init; }
     [JsonPropertyName("type")] public ActivityType Type { get; init; }
-    [JsonPropertyName("sport_type")] public string SportType { get; init; } = string.Empty;
+    [JsonPropertyName("sport_type")] public SportTypeValue SportType { get; init; }
     [JsonPropertyName("workout_type")] public int? WorkoutType { get; init; }
     [JsonPropertyName("start_date")] public DateTime StartDate { get; init; }
     [JsonPropertyName("start_date_local")] public DateTime StartDateLocal { get; init; }

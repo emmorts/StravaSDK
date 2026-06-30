@@ -19,13 +19,14 @@ public static class StreamTypeExtensions
             StreamType.Temp => "temp",
             StreamType.Moving => "moving",
             StreamType.GradeSmooth => "grade_smooth",
+            StreamType.Unknown => throw new ArgumentOutOfRangeException(nameof(streamType), streamType, "Unknown stream type cannot be sent to the API."),
             _ => throw new ArgumentOutOfRangeException(nameof(streamType), streamType, null)
         };
     }
     
     public static IEnumerable<StreamType> GetAllStreamTypes()
     {
-        return Enum.GetValues<StreamType>();
+        return Enum.GetValues<StreamType>().Where(t => t != StreamType.Unknown);
     }
 
     /// <summary>

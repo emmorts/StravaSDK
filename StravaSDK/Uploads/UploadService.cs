@@ -64,9 +64,20 @@ public sealed class UploadService : StravaService<UploadService>, IUploadService
                 DataType.TcxGz => "tcx.gz",
                 DataType.Gpx => "gpx",
                 DataType.GpxGz => "gpx.gz",
+                DataType.Json => "json",
                 _ => throw new ArgumentOutOfRangeException(nameof(createUploadRequest.DataType))
             };
             content.Add(new StringContent(dataType), "data_type");
+        }
+
+        if (!string.IsNullOrWhiteSpace(createUploadRequest.SportType))
+        {
+            content.Add(new StringContent(createUploadRequest.SportType), "sport_type");
+        }
+
+        if (!string.IsNullOrWhiteSpace(createUploadRequest.ActivityType))
+        {
+            content.Add(new StringContent(createUploadRequest.ActivityType), "activity_type");
         }
 
         if (!string.IsNullOrWhiteSpace(createUploadRequest.ExternalId))
