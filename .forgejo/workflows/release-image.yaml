@@ -7,6 +7,9 @@ on:
     - 'v[0-9]+.[0-9]+.[0-9]+'
 
 env:
+  DOTNET_VERSION: '10.0.x'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+  DOTNET_NOLOGO: true
   NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
   NUGET_SOURCE: https://git.stropus.dev/api/packages/dev/nuget/index.json
 
@@ -17,7 +20,8 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
       
-    - uses: actions/cache@v4
+    - name: Cache NuGet packages
+      uses: actions/cache@v4
       with:
         path: ${{ env.NUGET_PACKAGES }}
         key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json') }}
@@ -25,9 +29,12 @@ jobs:
           ${{ runner.os }}-nuget-
 
     - name: Setup .NET
-      uses: https://github.com/actions/setup-dotnet@v5
+      uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: '10.0.x'
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Restore dependencies
+      run: dotnet restore
 
     - name: Add NuGet source
       run: |
@@ -37,7 +44,7 @@ jobs:
           --store-password-in-clear-text ${{ env.NUGET_SOURCE }}
 
     - name: Pack NuGet package
-      run: dotnet pack ./StravaSDK/StravaSDK.csproj --output ./StravaSDK/nupkgs
+      run: dotnet pack ./StravaSDK/StravaSDK.csproj --no-restore --output ./StravaSDK/nupkgs
 
     - name: Push NuGet package
       run: dotnet nuget push ./StravaSDK/nupkgs/*.nupkg --source forgejo
