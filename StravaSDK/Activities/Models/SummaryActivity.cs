@@ -17,7 +17,7 @@ public record SummaryActivity
     [JsonPropertyName("elev_high")] public decimal ElevationHigh { get; init; }
     [JsonPropertyName("elev_low")] public decimal ElevationLow { get; init; }
     [JsonPropertyName("type")] public ActivityType Type { get; init; }
-    [JsonPropertyName("sport_type")] public ActivityType SportType { get; init; }
+    [JsonPropertyName("sport_type")] public SportTypeValue SportType { get; init; }
     [JsonPropertyName("start_date")] public DateTime StartDate { get; init; }
     [JsonPropertyName("start_date_local")] public DateTime StartDateLocal { get; init; }
     [JsonPropertyName("timezone")] public string Timezone { get; init; }

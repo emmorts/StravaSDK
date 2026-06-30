@@ -10,6 +10,7 @@ using StravaSDK.Clients.Exceptions;
 using StravaSDK.Common;
 using StravaSDK.Configuration;
 using StravaSDK.OAuth.Models;
+using StravaSDK.Serialization;
 using StravaSDK.TokenManagement;
 
 namespace StravaSDK.Clients;
@@ -569,7 +570,28 @@ public sealed class StravaHttpClient : IStravaHttpClient
 
     private static Task<T?> ReadFromJsonAsyncHelper<T>(HttpContent content, CancellationToken cancellationToken)
     {
-        return content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken);
+        return ReadFromJsonAsyncHelperCore<T>(content, cancellationToken);
+    }
+
+    private static async Task<T?> ReadFromJsonAsyncHelperCore<T>(
+        HttpContent content,
+        CancellationToken cancellationToken)
+    {
+        var json = await content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            return JsonSerializer.Deserialize<T>(json, JsonOptions);
+        }
+        catch (JsonException ex)
+        {
+            var value = JsonPathValueExtractor.TryGetValue(json, ex.Path);
+            var message = value is not null
+                ? $"Failed to deserialize {typeof(T).Name} at {ex.Path}: JSON value was '{value}'."
+                : $"Failed to deserialize {typeof(T).Name} at {ex.Path}.";
+
+            throw new JsonException(message, ex);
+        }
     }
 
     private void SetAuthorization(string accessToken, bool temporary)
