@@ -7,6 +7,8 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Files", "Solution Files", "{811632AC-EA8A-4383-8286-B1920B5CBF08}"
 	ProjectSection(SolutionItems) = preProject
 		.githooks\pre-push = .githooks\pre-push
+		.forgejo\workflows\release-image.yaml = .forgejo\workflows\release-image.yaml
+		.forgejo\workflows\ci.yaml = .forgejo\workflows\ci.yaml
 	EndProjectSection
 EndProject
 Global
