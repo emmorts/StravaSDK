@@ -8,6 +8,7 @@ public record SummaryActivity
     [JsonPropertyName("id")] public long Id { get; init; }
     [JsonPropertyName("external_id")] public string ExternalId { get; init; }
     [JsonPropertyName("upload_id")] public long? UploadId { get; init; }
+    [JsonPropertyName("upload_id_str")] public string UploadIdStr { get; init; }
     [JsonPropertyName("athlete")] public MetaAthlete Athlete { get; init; }
     [JsonPropertyName("name")] public string Name { get; init; }
     [JsonPropertyName("distance")] public decimal Distance { get; init; }
@@ -34,10 +35,21 @@ public record SummaryActivity
     [JsonPropertyName("commute")] public bool Commute { get; init; }
     [JsonPropertyName("manual")] public bool Manual { get; init; }
     [JsonPropertyName("private")] public bool Private { get; init; }
+    [JsonPropertyName("visibility")] public string Visibility { get; init; }
     [JsonPropertyName("flagged")] public bool Flagged { get; init; }
+    [JsonPropertyName("hide_from_home")] public bool HideFromHome { get; init; }
     [JsonPropertyName("workout_type")] public int? WorkoutType { get; init; }
     [JsonPropertyName("average_speed")] public decimal AverageSpeed { get; init; }
+    [JsonPropertyName("average_cadence")] public decimal? AverageCadence { get; init; }
     [JsonPropertyName("max_speed")] public decimal MaxSpeed { get; init; }
+    [JsonPropertyName("has_heartrate")] public bool HasHeartrate { get; init; }
+    [JsonPropertyName("average_heartrate")] public decimal? AverageHeartRate { get; init; }
+    [JsonPropertyName("max_heartrate")] public decimal? MaxHeartRate { get; init; }
+    [JsonPropertyName("heartrate_opt_out")] public bool HeartrateOptOut { get; init; }
+    [JsonPropertyName("display_hide_heartrate_option")] public bool DisplayHideHeartrateOption { get; init; }
+    [JsonPropertyName("pr_count")] public int PrCount { get; init; }
+    [JsonPropertyName("suffer_score")] public int? SufferScore { get; init; }
+    [JsonPropertyName("device_name")] public string DeviceName { get; init; }
     [JsonPropertyName("has_kudoed")] public bool HasKudoed { get; init; }
     [JsonPropertyName("gear_id")] public string GearId { get; init; }
     [JsonPropertyName("kilojoules")] public decimal Kilojoules { get; init; }

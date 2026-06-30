@@ -10,4 +10,5 @@ public record GetTokenResponse
     [JsonPropertyName("access_token")] public string AccessToken { get; set; }
     [JsonPropertyName("refresh_token")] public string RefreshToken { get; set; }
     [JsonPropertyName("athlete")] public SummaryAthlete Athlete { get; set; }
+    [JsonPropertyName("scope")] public string Scope { get; set; }
 }

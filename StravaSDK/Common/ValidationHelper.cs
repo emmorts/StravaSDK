@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 
 namespace StravaSDK.Common;
 
@@ -150,7 +151,7 @@ public static class ValidationHelper
 
         foreach (var part in parts)
         {
-            if (!decimal.TryParse(part.Trim(), out _))
+            if (!decimal.TryParse(part.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out _))
             {
                 throw new ArgumentException("All bounds values must be valid decimal numbers.", paramName);
             }

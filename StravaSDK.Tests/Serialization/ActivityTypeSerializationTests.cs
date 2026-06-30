@@ -84,4 +84,56 @@ public class ActivityTypeSerializationTests
         Assert.That(activity!.Type, Is.EqualTo(ActivityType.Unknown));
         Assert.That(activity.SportType.Known, Is.EqualTo(ActivityType.Run));
     }
+
+    [Test]
+    public void DeserializeSummaryActivity_WithDocumentedSummaryFields_ParsesValues()
+    {
+        const string json = """
+            {
+              "id": 1,
+              "type": "Run",
+              "sport_type": "Run",
+              "device_name": "Garmin Forerunner",
+              "visibility": "everyone",
+              "hide_from_home": false,
+              "upload_id_str": "12345",
+              "has_heartrate": true,
+              "average_heartrate": 145.5,
+              "max_heartrate": 172,
+              "pr_count": 2,
+              "suffer_score": 42
+            }
+            """;
+
+        var activity = JsonSerializer.Deserialize<SummaryActivity>(json, JsonOptions);
+
+        Assert.That(activity, Is.Not.Null);
+        Assert.That(activity!.DeviceName, Is.EqualTo("Garmin Forerunner"));
+        Assert.That(activity.Visibility, Is.EqualTo("everyone"));
+        Assert.That(activity.UploadIdStr, Is.EqualTo("12345"));
+        Assert.That(activity.HasHeartrate, Is.True);
+        Assert.That(activity.AverageHeartRate, Is.EqualTo(145.5m));
+        Assert.That(activity.MaxHeartRate, Is.EqualTo(172m));
+        Assert.That(activity.PrCount, Is.EqualTo(2));
+        Assert.That(activity.SufferScore, Is.EqualTo(42));
+    }
+
+    [Test]
+    public void DeserializeDataStream_WithLowercaseResolution_ParsesResolution()
+    {
+        const string json = """
+            {
+              "original_size": 100,
+              "resolution": "high",
+              "series_type": "distance",
+              "data": [1, 2, 3]
+            }
+            """;
+
+        var stream = JsonSerializer.Deserialize<AltitudeStream>(json, JsonOptions);
+
+        Assert.That(stream, Is.Not.Null);
+        Assert.That(stream!.Resolution, Is.EqualTo(StreamResolution.High));
+        Assert.That(stream.SeriesType, Is.EqualTo(StreamSeriesType.Distance));
+    }
 }

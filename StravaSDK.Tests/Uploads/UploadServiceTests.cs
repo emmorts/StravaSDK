@@ -55,6 +55,36 @@ namespace StravaSDK.Tests.Uploads
         }
 
         [Test]
+        public async Task CreateUploadAsync_WithSportType_SendsRequestSuccessfully()
+        {
+            var request = new CreateUploadRequest
+            {
+                File = new MemoryStream(),
+                FileName = "workout.json",
+                Name = "Strength Session",
+                DataType = DataType.Json,
+                SportType = "WeightTraining"
+            };
+
+            _mockHttpClient
+                .Setup(c => c.PostAsync<Upload>(
+                    "uploads",
+                    It.IsAny<HttpContent>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new Upload { Id = 123, Status = "Your activity is being processed." });
+
+            var result = await _uploadService.CreateUploadAsync(request, CancellationToken.None);
+
+            Assert.That(result, Is.Not.Null);
+            _mockHttpClient.Verify(
+                c => c.PostAsync<Upload>(
+                    "uploads",
+                    It.IsAny<HttpContent>(),
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
+
+        [Test]
         public async Task GetUploadAsync_WithValidId_CallsCorrectUrl()
         {
             const long uploadId = 456;

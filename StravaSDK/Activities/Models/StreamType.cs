@@ -1,10 +1,12 @@
 using System.Text.Json.Serialization;
+using StravaSDK.Serialization;
 
 namespace StravaSDK.Activities.Models;
 
-[JsonConverter(typeof(JsonStringEnumConverter))]
+[JsonConverter(typeof(TolerantEnumConverter<StreamType>))]
 public enum StreamType
 {
+    Unknown,
     Time,
     Distance,
     Latlng,
