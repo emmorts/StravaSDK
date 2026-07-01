@@ -115,7 +115,25 @@ public class ActivityTypeSerializationTests
         Assert.That(activity.AverageHeartRate, Is.EqualTo(145.5m));
         Assert.That(activity.MaxHeartRate, Is.EqualTo(172m));
         Assert.That(activity.PrCount, Is.EqualTo(2));
-        Assert.That(activity.SufferScore, Is.EqualTo(42));
+        Assert.That(activity.SufferScore, Is.EqualTo(42m));
+    }
+
+    [Test]
+    public void DeserializeSummaryActivity_WithFloatingPointSufferScore_ParsesValue()
+    {
+        const string json = """
+            {
+              "id": 1,
+              "type": "Run",
+              "sport_type": "Run",
+              "suffer_score": 87.4
+            }
+            """;
+
+        var activity = JsonSerializer.Deserialize<SummaryActivity>(json, JsonOptions);
+
+        Assert.That(activity, Is.Not.Null);
+        Assert.That(activity!.SufferScore, Is.EqualTo(87.4m));
     }
 
     [Test]

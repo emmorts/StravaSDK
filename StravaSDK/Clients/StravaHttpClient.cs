@@ -306,17 +306,10 @@ public sealed class StravaHttpClient : IStravaHttpClient
         return queryIndex >= 0 ? url[..queryIndex] + "?..." : url;
     }
 
-    private static async Task<T?> ReadFromJsonAsync<T>(HttpContent content, CancellationToken cancellationToken)
+    private async Task<T?> ReadFromJsonAsync<T>(HttpContent content, CancellationToken cancellationToken)
     {
-        try
-        {
-            return await content.ReadFromJsonAsync<T>(StravaJsonOptions.Default, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (JsonException ex)
-        {
-            throw new JsonException($"Failed to deserialize {typeof(T).Name} at {ex.Path}.", ex);
-        }
+        var json = await content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        return ResilientJsonDeserializer.Deserialize<T>(json, StravaJsonOptions.Default, _logger);
     }
 
     private void SetAuthorization(string accessToken, bool temporary)
