@@ -68,7 +68,7 @@ public static class ServiceCollectionExtensions
             var configuration = provider.GetRequiredService<IStravaConfiguration>();
             
             // Note: tokenManager and tokenStore are null, disabling automatic refresh.
-            return new StravaHttpClient(httpClient, logger, null, null, configuration);
+            return StravaHttpClientFactory.Create(httpClient, logger, null, null, configuration);
         });
         
         services.AddScoped<IStravaConfiguration>(provider =>
@@ -122,6 +122,8 @@ public static class ServiceCollectionExtensions
             config.ClientSecret = tokenConfig.ClientSecret;
             config.AccessToken = tokenConfig.AccessToken;
             config.RedirectUri = tokenConfig.RedirectUri;
+            config.RequestsPerFifteenMinutes = tokenConfig.RequestsPerFifteenMinutes;
+            config.RequestsPerDay = tokenConfig.RequestsPerDay;
         });
 
         return services;

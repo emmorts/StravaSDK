@@ -52,7 +52,7 @@ public static class ServiceCollectionExtensions
             var tokenManager = provider.GetRequiredService<ITokenManager>();
             var tokenStore = provider.GetRequiredService<ITokenStore>();
             
-            return new StravaHttpClient(httpClient, logger, tokenManager, tokenStore, configuration);
+            return StravaHttpClientFactory.Create(httpClient, logger, tokenManager, tokenStore, configuration);
         });
 
         // Register the configuration object.

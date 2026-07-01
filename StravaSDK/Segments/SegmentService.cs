@@ -34,14 +34,8 @@ public sealed class SegmentService(IStravaConfiguration configuration, IStravaHt
     /// <returns>The requested streams.</returns>
     public Task<ActivityStreams?> GetSegmentStreamsAsync(long id, IEnumerable<StreamType> keys, CancellationToken cancellationToken = default)
     {
-        // Validate stream types for segments
-        if (!StreamTypeExtensions.ValidateStreamTypes(keys, "segment"))
-        {
-            var supportedTypes = StreamTypeExtensions.GetSegmentStreamTypes();
-            throw new ArgumentException($"Invalid stream types for segments. Supported types: {string.Join(", ", supportedTypes)}", nameof(keys));
-        }
-
-        var keyString = string.Join(",", keys.Select(x => x.ToQueryString()));
+        var validatedKeys = StreamHelper.ValidateAndCreateStreamRequest(keys, "segment");
+        var keyString = string.Join(",", validatedKeys.Select(x => x.ToQueryString()));
         var url = $"segments/{id}/streams?keys={keyString}&key_by_type=true";
 
         return HttpClient.GetAsync<ActivityStreams>(url, cancellationToken);

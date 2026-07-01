@@ -1,6 +1,5 @@
 namespace StravaSDK.Activities.Models;
 
-public class LatLngStream : DataStream<List<decimal>>
+public class LatLngStream : DataStream<LatLng>
 {
-    
 }
