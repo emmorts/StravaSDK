@@ -2,6 +2,7 @@ using StravaSDK.Clients;
 using StravaSDK.Configuration;
 using StravaSDK.Routes.Models;
 using StravaSDK.Activities.Models;
+using StravaSDK.Common;
 
 namespace StravaSDK.Routes;
 
@@ -43,6 +44,8 @@ public class RouteService : StravaService<RouteService>, IRouteService
     /// <returns>A list of routes created by the athlete.</returns>
     public async Task<Route[]> GetRoutesByAthleteIdAsync(long athleteId, int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(athleteId, nameof(athleteId));
+        ValidationHelper.ValidatePaginationParameters(page, perPage);
         var queryParams = new List<string>();
         
         if (page != 1)

@@ -1,16 +1,13 @@
-﻿namespace StravaSDK.OAuth.Exceptions;
+using StravaSDK.Clients.Exceptions;
 
-public class StravaTokenException : Exception
+namespace StravaSDK.OAuth.Exceptions;
+
+public class StravaTokenException : StravaException
 {
-    public StravaTokenException()
-    {
-    }
+    public StravaTokenException() { }
 
-    public StravaTokenException(string? message) : base(message)
-    {
-    }
+    public StravaTokenException(string? message) : base(message ?? string.Empty) { }
 
-    public StravaTokenException(string? message, Exception? innerException) : base(message, innerException)
-    {
-    }
+    public StravaTokenException(string? message, Exception innerException)
+        : base(message ?? string.Empty, innerException) { }
 }

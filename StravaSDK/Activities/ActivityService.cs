@@ -1,7 +1,8 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using StravaSDK.Activities.Models;
 using StravaSDK.Athletes.Models;
 using StravaSDK.Clients;
+using StravaSDK.Common;
 using StravaSDK.Configuration;
 using StravaSDK.Extensions;
 
@@ -10,11 +11,13 @@ namespace StravaSDK.Activities;
 public sealed class ActivityService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
     : StravaService<ActivityService>(configuration, stravaHttpClient), IActivityService
 {
-    public async Task<IList<SummaryActivity>?> ListActivitiesAsync(long? before = null, long? after = null, int page = 1, 
+    public async Task<IList<SummaryActivity>?> ListActivitiesAsync(long? before = null, long? after = null, int page = 1,
         int perPage = 30, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidatePaginationParameters(page, perPage);
+
         var url = $"athlete/activities?page={page}&per_page={perPage}";
-        
+
         if (before.HasValue)
         {
             url += $"&before={before}";
@@ -29,32 +32,35 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
 
     public async IAsyncEnumerable<SummaryActivity> GetAllActivitiesAsync(long? before = null, long? after = null, int perPage = 30, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidatePaginationParameters(1, perPage);
+
         var page = 1;
-        
+
         while (true)
         {
             var activities = await ListActivitiesAsync(before, after, page, perPage, cancellationToken);
-            
+
             if (activities == null || activities.Count == 0)
                 break;
-            
+
             foreach (var activity in activities)
             {
                 yield return activity;
             }
-            
-            // If we got fewer results than requested, we've reached the end
+
             if (activities.Count < perPage)
                 break;
-            
+
             page++;
         }
     }
 
     public Task<DetailedActivity?> GetActivityAsync(long id, bool? includeAllEfforts, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+
         var url = $"activities/{id}";
-        
+
         if (includeAllEfforts.HasValue)
         {
             url += $"?include_all_efforts={includeAllEfforts}";
@@ -62,17 +68,13 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
 
         return HttpClient.GetAsync<DetailedActivity>(url, cancellationToken);
     }
-    
-    public Task<ActivityStreams?> GetActivityStreamAsync(long id, IEnumerable<StreamType> keys, 
+
+    public Task<ActivityStreams?> GetActivityStreamAsync(long id, IEnumerable<StreamType> keys,
         CancellationToken cancellationToken = default)
     {
-        // Validate that at least one stream type is requested
-        if (!keys.Any())
-        {
-            throw new ArgumentException("At least one stream type must be specified", nameof(keys));
-        }
-
-        var keyString = string.Join(",", keys.Select(x => x.ToQueryString()));
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        var validatedKeys = StreamHelper.ValidateAndCreateStreamRequest(keys, "activity");
+        var keyString = string.Join(",", validatedKeys.Select(x => x.ToQueryString()));
         var url = $"activities/{id}/streams?keys={keyString}&key_by_type=true";
 
         return HttpClient.GetAsync<ActivityStreams>(url, cancellationToken);
@@ -80,34 +82,43 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
 
     public Task<ActivityStreams?> GetActivityStreamAsync(long id, CancellationToken cancellationToken = default)
     {
-        var commonKeys = StreamHelper.GetCommonActivityStreamTypes();
-        return GetActivityStreamAsync(id, commonKeys, cancellationToken);
+        return GetActivityStreamAsync(id, StreamHelper.GetCommonActivityStreamTypes(), cancellationToken);
     }
 
     public Task<DetailedActivity?> CreateActivityAsync(CreateActivityRequest createActivityRequest, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(createActivityRequest);
         return HttpClient.PostAsync<CreateActivityRequest, DetailedActivity>("activities", createActivityRequest, cancellationToken);
     }
 
     public Task<DetailedActivity?> UpdateActivityAsync(long id, UpdatableActivity updatableActivity, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        ArgumentNullException.ThrowIfNull(updatableActivity);
         return HttpClient.PutAsync<UpdatableActivity, DetailedActivity>($"activities/{id}", updatableActivity, cancellationToken);
     }
 
     public async Task<IList<Lap>?> GetActivityLapsAsync(long id, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetAsync<List<Lap>>($"activities/{id}/laps", cancellationToken);
-        return result;
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        return await HttpClient.GetAsync<List<Lap>>($"activities/{id}/laps", cancellationToken);
     }
 
     public async Task<IList<ActivityZone>?> GetActivityZonesAsync(long id, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetAsync<List<ActivityZone>>($"activities/{id}/zones", cancellationToken);
-        return result;
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        return await HttpClient.GetAsync<List<ActivityZone>>($"activities/{id}/zones", cancellationToken);
     }
 
     public async Task<IList<Comment>?> GetActivityCommentsAsync(long id, int? page = null, int? perPage = null, int? pageSize = null, string? afterCursor = null, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+
+        if (page.HasValue && perPage.HasValue)
+        {
+            ValidationHelper.ValidatePaginationParameters(page.Value, perPage.Value);
+        }
+
         var url = $"activities/{id}/comments";
         var queryParams = new List<string>();
 
@@ -133,14 +144,13 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
             url += "?" + string.Join("&", queryParams);
         }
 
-        var result = await HttpClient.GetAsync<List<Comment>>(url, cancellationToken);
-        return result;
+        return await HttpClient.GetAsync<List<Comment>>(url, cancellationToken);
     }
 
     public async Task<IList<SummaryAthlete>?> GetActivityKudoersAsync(long id, int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
     {
-        var url = $"activities/{id}/kudos?page={page}&per_page={perPage}";
-        var result = await HttpClient.GetAsync<List<SummaryAthlete>>(url, cancellationToken);
-        return result;
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        ValidationHelper.ValidatePaginationParameters(page, perPage);
+        return await HttpClient.GetAsync<List<SummaryAthlete>>($"activities/{id}/kudos?page={page}&per_page={perPage}", cancellationToken);
     }
 }

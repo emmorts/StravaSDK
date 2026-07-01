@@ -1,6 +1,7 @@
 using StravaSDK.Athletes.Models;
 using StravaSDK.Clients;
 using StravaSDK.Clubs.Models;
+using StravaSDK.Common;
 using StravaSDK.Configuration;
 
 namespace StravaSDK.Clubs;
@@ -32,6 +33,8 @@ public sealed class ClubService(IStravaConfiguration configuration, IStravaHttpC
     /// <returns>A list of club athlete representations.</returns>
     public async Task<IList<ClubAthlete>?> GetClubMembersAsync(long id, int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        ValidationHelper.ValidatePaginationParameters(page, perPage);
         var url = $"clubs/{id}/members?page={page}&per_page={perPage}";
         var result = await HttpClient.GetAsync<List<ClubAthlete>>(url, cancellationToken);
         return result;
@@ -47,6 +50,8 @@ public sealed class ClubService(IStravaConfiguration configuration, IStravaHttpC
     /// <returns>A list of summary athlete representations.</returns>
     public async Task<IList<SummaryAthlete>?> GetClubAdminsAsync(long id, int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        ValidationHelper.ValidatePaginationParameters(page, perPage);
         var url = $"clubs/{id}/admins?page={page}&per_page={perPage}";
         var result = await HttpClient.GetAsync<List<SummaryAthlete>>(url, cancellationToken);
         return result;
@@ -62,6 +67,8 @@ public sealed class ClubService(IStravaConfiguration configuration, IStravaHttpC
     /// <returns>A list of activities.</returns>
     public async Task<IList<ClubActivity>?> GetClubActivitiesAsync(long id, int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        ValidationHelper.ValidatePaginationParameters(page, perPage);
         var url = $"clubs/{id}/activities?page={page}&per_page={perPage}";
         var result = await HttpClient.GetAsync<List<ClubActivity>>(url, cancellationToken);
         return result;
@@ -76,6 +83,7 @@ public sealed class ClubService(IStravaConfiguration configuration, IStravaHttpC
     /// <returns>A list of summary club representations.</returns>
     public async Task<IList<SummaryClub>?> GetAthleteClubsAsync(int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidatePaginationParameters(page, perPage);
         var url = $"athlete/clubs?page={page}&per_page={perPage}";
         var result = await HttpClient.GetAsync<List<SummaryClub>>(url, cancellationToken);
         return result;
