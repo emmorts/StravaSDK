@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 using StravaSDK.Athletes.Models;
 
 namespace StravaSDK.Activities.Models;
@@ -48,7 +48,7 @@ public record SummaryActivity
     [JsonPropertyName("heartrate_opt_out")] public bool HeartrateOptOut { get; init; }
     [JsonPropertyName("display_hide_heartrate_option")] public bool DisplayHideHeartrateOption { get; init; }
     [JsonPropertyName("pr_count")] public int PrCount { get; init; }
-    [JsonPropertyName("suffer_score")] public int? SufferScore { get; init; }
+    [JsonPropertyName("suffer_score")] public decimal? SufferScore { get; init; }
     [JsonPropertyName("device_name")] public string DeviceName { get; init; }
     [JsonPropertyName("has_kudoed")] public bool HasKudoed { get; init; }
     [JsonPropertyName("gear_id")] public string GearId { get; init; }

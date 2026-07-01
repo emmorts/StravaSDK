@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using StravaSDK.Activities.Models;
 using StravaSDK.Clients;
 using StravaSDK.Clients.Exceptions;
 using StravaSDK.Configuration;
@@ -68,6 +69,45 @@ public class StravaHttpClientTests
             await client.GetAsync<object>("athlete/activities"));
 
         Assert.That(ex.IsClientSideThrottled, Is.True);
+    }
+
+    [Test]
+    public async Task GetAsync_WhenActivityListHasUnparseableField_RecoversRemainingActivities()
+    {
+        const string activitiesJson = """
+            [
+              {
+                "id": 1,
+                "type": "Run",
+                "sport_type": "Run",
+                "name": "Broken activity",
+                "suffer_score": "not-a-number"
+              },
+              {
+                "id": 2,
+                "type": "Ride",
+                "sport_type": "Ride",
+                "name": "Good activity",
+                "distance": 1000
+              }
+            ]
+            """;
+
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(activitiesJson, Encoding.UTF8, "application/json")
+        });
+
+        var client = CreateClient(handler);
+
+        var activities = await client.GetAsync<IList<SummaryActivity>>("athlete/activities");
+
+        Assert.That(activities, Is.Not.Null);
+        Assert.That(activities!, Has.Count.EqualTo(2));
+        Assert.That(activities[0].Name, Is.EqualTo("Broken activity"));
+        Assert.That(activities[0].SufferScore, Is.Null);
+        Assert.That(activities[1].Name, Is.EqualTo("Good activity"));
+        Assert.That(activities[1].Distance, Is.EqualTo(1000));
     }
 
     [Test]

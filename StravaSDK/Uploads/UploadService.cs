@@ -74,8 +74,7 @@ public sealed class UploadService : StravaService<UploadService>, IUploadService
         {
             content.Add(new StringContent(createUploadRequest.SportType), "sport_type");
         }
-
-        if (!string.IsNullOrWhiteSpace(createUploadRequest.ActivityType))
+        else if (!string.IsNullOrWhiteSpace(createUploadRequest.ActivityType))
         {
             content.Add(new StringContent(createUploadRequest.ActivityType), "activity_type");
         }
