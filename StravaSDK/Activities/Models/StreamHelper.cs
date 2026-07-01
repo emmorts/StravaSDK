@@ -115,7 +115,7 @@ public static class StreamHelper
     /// <exception cref="ArgumentException">Thrown when invalid stream types are specified for the context.</exception>
     public static IEnumerable<StreamType> ValidateAndCreateStreamRequest(IEnumerable<StreamType> streamTypes, string context)
     {
-        var streamTypesArray = streamTypes.ToArray();
+        var streamTypesArray = streamTypes.Where(t => t != StreamType.Unknown).ToArray();
 
         if (streamTypesArray.Length == 0)
         {
