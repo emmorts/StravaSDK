@@ -1,4 +1,5 @@
 using StravaSDK.Authentication;
+using StravaSDK.Clients;
 
 namespace StravaSDK.Configuration;
 
@@ -15,6 +16,9 @@ public abstract class StravaClientConfiguration : IStravaConfiguration
 
     /// <inheritdoc />
     public int? RequestsPerDay { get; set; } = 1000;
+
+    /// <inheritdoc />
+    public StravaResilienceOptions ResilienceOptions { get; } = new();
 
     /// <summary>
     /// Gets the authentication provider for this configuration.

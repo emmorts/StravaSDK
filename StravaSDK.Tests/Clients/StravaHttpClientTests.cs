@@ -1,10 +1,12 @@
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using StravaSDK.Activities.Models;
 using StravaSDK.Clients;
 using StravaSDK.Clients.Exceptions;
 using StravaSDK.Configuration;
+using StravaSDK.TokenManagement;
 
 namespace StravaSDK.Tests.Clients;
 
@@ -15,6 +17,153 @@ public class StravaHttpClientTests
     {
         var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://www.strava.com/api/v3/") };
         return new StravaHttpClient(httpClient, NullLogger<StravaHttpClient>.Instance);
+    }
+
+    [Test]
+    public async Task GetAsync_WithManagedConfiguration_SyncsConfigurationFromStore()
+    {
+        const string clientId = "managed-client";
+        var config = new ManagedStravaClientConfiguration
+        {
+            ClientId = clientId,
+            ClientSecret = "secret",
+            AccessToken = "stale-config-access",
+            RefreshToken = "stale-config-refresh",
+            ExpiresAt = 1
+        };
+
+        var tokenStore = new MemoryTokenStore();
+        await tokenStore.StoreTokenAsync(
+            clientId,
+            OAuthToken.FromConfiguration(
+                "store-access",
+                "store-refresh",
+                DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()));
+
+        var tokenManager = new Mock<ITokenManager>();
+        tokenManager.Setup(m => m.GetValidAccessTokenAsync(clientId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("store-access");
+
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json")
+        });
+
+        var client = new StravaHttpClient(
+            new HttpClient(handler) { BaseAddress = new Uri("https://www.strava.com/api/v3/") },
+            NullLogger<StravaHttpClient>.Instance,
+            tokenManager.Object,
+            tokenStore,
+            config);
+
+        await client.GetAsync<object>("athlete");
+
+        Assert.That(config.AccessToken, Is.EqualTo("store-access"));
+        Assert.That(config.RefreshToken, Is.EqualTo("store-refresh"));
+        Assert.That(config.ExpiresAt, Is.GreaterThan(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60));
+    }
+
+    [Test]
+    public async Task GetAsync_WithManagedConfiguration_UsesTokenManagerForAuthentication()
+    {
+        const string clientId = "managed-client";
+        var config = new ManagedStravaClientConfiguration
+        {
+            ClientId = clientId,
+            ClientSecret = "secret",
+            AccessToken = "seeded-access",
+            RefreshToken = "seeded-refresh",
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()
+        };
+
+        var tokenStore = new MemoryTokenStore();
+        await tokenStore.StoreTokenAsync(
+            clientId,
+            OAuthToken.FromConfiguration("managed-access", "managed-refresh", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()));
+
+        var tokenManager = new Mock<ITokenManager>();
+        tokenManager.Setup(m => m.GetValidAccessTokenAsync(clientId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("managed-access");
+
+        string? capturedAuthorization = null;
+        var handler = new StubHandler(request =>
+        {
+            capturedAuthorization = request.Headers.Authorization?.Parameter;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{}", Encoding.UTF8, "application/json")
+            };
+        });
+
+        var client = new StravaHttpClient(
+            new HttpClient(handler) { BaseAddress = new Uri("https://www.strava.com/api/v3/") },
+            NullLogger<StravaHttpClient>.Instance,
+            tokenManager.Object,
+            tokenStore,
+            config);
+
+        await client.GetAsync<object>("athlete");
+
+        Assert.That(capturedAuthorization, Is.EqualTo("managed-access"));
+        tokenManager.Verify(
+            m => m.GetValidAccessTokenAsync(clientId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task RefreshTokenAsync_WithManagedConfiguration_DelegatesToTokenManager()
+    {
+        const string clientId = "managed-client";
+        var config = new ManagedStravaClientConfiguration
+        {
+            ClientId = clientId,
+            ClientSecret = "secret"
+        };
+
+        var tokenManager = new Mock<ITokenManager>();
+        tokenManager.Setup(m => m.RefreshTokenAsync(clientId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("refreshed-access");
+
+        var client = new StravaHttpClient(
+            new HttpClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)))
+            {
+                BaseAddress = new Uri("https://www.strava.com/api/v3/")
+            },
+            NullLogger<StravaHttpClient>.Instance,
+            tokenManager.Object,
+            null,
+            config);
+
+        var accessToken = await client.RefreshTokenAsync();
+
+        Assert.That(accessToken, Is.EqualTo("refreshed-access"));
+        tokenManager.Verify(
+            m => m.RefreshTokenAsync(clientId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public void RefreshTokenAsync_WithTokenConfigurationWithoutManager_ThrowsInvalidOperationException()
+    {
+        var config = new TokenStravaClientConfiguration
+        {
+            ClientId = "client",
+            ClientSecret = "secret",
+            RefreshToken = "refresh",
+            AccessToken = "access"
+        };
+
+        var client = new StravaHttpClient(
+            new HttpClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)))
+            {
+                BaseAddress = new Uri("https://www.strava.com/api/v3/")
+            },
+            NullLogger<StravaHttpClient>.Instance,
+            null,
+            null,
+            config);
+
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await client.RefreshTokenAsync());
     }
 
     [Test]

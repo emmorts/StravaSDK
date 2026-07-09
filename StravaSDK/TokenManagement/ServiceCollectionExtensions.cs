@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using StravaSDK;
 using StravaSDK.Activities;
 using StravaSDK.Athletes;
 using StravaSDK.Clients;
@@ -24,7 +25,8 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddStravaTokenManagement<TTokenStore>(this IServiceCollection services)
         where TTokenStore : class, ITokenStore
     {
-        services.TryAddScoped<ITokenStore, TTokenStore>();
+        services.TryAddSingleton<TokenRefreshCoordinator>();
+        services.TryAddSingleton<ITokenStore, TTokenStore>();
         services.TryAddScoped<ITokenManager, TokenManager>();
         
         return services;
@@ -34,16 +36,35 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         Action<ManagedStravaClientConfiguration, IServiceProvider> configureOptions)
     {
+        return services.AddManagedStravaClient(configureOptions, configureResilience: null);
+    }
+
+    public static IServiceCollection AddManagedStravaClient(
+        this IServiceCollection services,
+        Action<ManagedStravaClientConfiguration, IServiceProvider> configureOptions,
+        Action<StravaResilienceOptions>? configureResilience)
+    {
         ArgumentNullException.ThrowIfNull(configureOptions);
 
+        // Register the configuration object first so resilience can read from it.
+        services.AddScoped<IStravaConfiguration>(provider =>
+        {
+            var config = new ManagedStravaClientConfiguration();
+            configureOptions(config, provider);
+            return config;
+        });
+
         // Register the dedicated, lightweight client for authentication.
-        services.AddHttpClient<IAuthenticationApiClient, AuthenticationApiClient>();
+        services.AddHttpClient<IAuthenticationApiClient, AuthenticationApiClient>()
+            .AddHttpMessageHandler<StravaResilienceHandler>();
 
         // Register core token management services
         services.AddStravaTokenManagement();
 
         // Register the main, full-featured Strava HTTP client
-        services.AddHttpClient<StravaHttpClient>();
+        services.AddStravaResilience(configureResilience);
+        services.AddHttpClient<StravaHttpClient>()
+            .AddHttpMessageHandler<StravaResilienceHandler>();
         services.AddScoped<IStravaHttpClient>(provider =>
         {
             var httpClient = provider.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(StravaHttpClient));
@@ -53,14 +74,6 @@ public static class ServiceCollectionExtensions
             var tokenStore = provider.GetRequiredService<ITokenStore>();
             
             return StravaHttpClientFactory.Create(httpClient, logger, tokenManager, tokenStore, configuration);
-        });
-
-        // Register the configuration object.
-        services.AddScoped<IStravaConfiguration>(provider =>
-        {
-            var config = new ManagedStravaClientConfiguration();
-            configureOptions(config, provider);
-            return config;
         });
         
         // Register all individual services. The DI container will resolve their dependencies.

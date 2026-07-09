@@ -13,6 +13,10 @@ internal static class StravaTelemetry
     public static readonly ActivitySource ActivitySource = new(ActivitySourceName, "1.0.0");
     public static readonly Meter Meter = new("StravaSDK", "1.0.0");
 
+    public static readonly Counter<long> HttpRetries = Meter.CreateCounter<long>(
+        "strava.http.retries",
+        description: "Total Strava HTTP request retries");
+
     public static readonly Counter<long> HttpRequests = Meter.CreateCounter<long>(
         "strava.http.requests",
         description: "Total Strava HTTP requests");

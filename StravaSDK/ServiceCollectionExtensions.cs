@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using StravaSDK.Activities;
 using StravaSDK.Athletes;
@@ -29,6 +29,17 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddStravaClient(this IServiceCollection services, Action<OAuth2StravaClientConfiguration, IServiceProvider> configureOptions)
     {
+        return services.AddStravaClient(configureOptions, configureResilience: null);
+    }
+
+    /// <summary>
+    /// Adds a Strava client with OAuth2 configuration for full authorization flow and custom resilience options.
+    /// </summary>
+    public static IServiceCollection AddStravaClient(
+        this IServiceCollection services,
+        Action<OAuth2StravaClientConfiguration, IServiceProvider> configureOptions,
+        Action<StravaResilienceOptions>? configureResilience)
+    {
         services.AddManagedStravaClient((config, serviceProvider) =>
         {
             var oauth2Config = new OAuth2StravaClientConfiguration();
@@ -38,7 +49,7 @@ public static class ServiceCollectionExtensions
             config.RedirectUri = oauth2Config.RedirectUri;
             config.RequestsPerFifteenMinutes = oauth2Config.RequestsPerFifteenMinutes;
             config.RequestsPerDay = oauth2Config.RequestsPerDay;
-        });
+        }, configureResilience);
         
         return services;
     }
@@ -58,8 +69,30 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddStravaClientWithToken(this IServiceCollection services, Action<TokenStravaClientConfiguration, IServiceProvider> configureOptions)
     {
+        return services.AddStravaClientWithToken(configureOptions, configureResilience: null);
+    }
+
+    /// <summary>
+    /// Adds a Strava client with direct token configuration and custom resilience options.
+    /// Does NOT support automatic token refresh. For refresh, use AddStravaClientWithTokenRefresh.
+    /// </summary>
+    public static IServiceCollection AddStravaClientWithToken(
+        this IServiceCollection services,
+        Action<TokenStravaClientConfiguration, IServiceProvider> configureOptions,
+        Action<StravaResilienceOptions>? configureResilience)
+    {
+        // Register the configuration object first so resilience can read from it.
+        services.AddScoped<IStravaConfiguration>(provider =>
+        {
+            var config = new TokenStravaClientConfiguration();
+            configureOptions(config, provider);
+            return config;
+        });
+
         // This method registers a simpler StravaHttpClient that doesn't include the token manager.
-        services.AddHttpClient<StravaHttpClient>();
+        services.AddStravaResilience(configureResilience);
+        services.AddHttpClient<StravaHttpClient>()
+            .AddHttpMessageHandler<StravaResilienceHandler>();
         
         services.AddScoped<IStravaHttpClient>(provider =>
         {
@@ -71,15 +104,9 @@ public static class ServiceCollectionExtensions
             return StravaHttpClientFactory.Create(httpClient, logger, null, null, configuration);
         });
         
-        services.AddScoped<IStravaConfiguration>(provider =>
-        {
-            var config = new TokenStravaClientConfiguration();
-            configureOptions(config, provider);
-            return config;
-        });
-        
         // Register the lightweight auth client for services that need it (like SubscriptionService).
-        services.AddHttpClient<IAuthenticationApiClient, AuthenticationApiClient>();
+        services.AddHttpClient<IAuthenticationApiClient, AuthenticationApiClient>()
+            .AddHttpMessageHandler<StravaResilienceHandler>();
     
         // Register all services
         services.AddScoped<IActivityService, ActivityService>();
@@ -111,6 +138,17 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddStravaClientWithTokenRefresh(this IServiceCollection services, Action<TokenStravaClientConfiguration, IServiceProvider> configureOptions)
     {
+        return services.AddStravaClientWithTokenRefresh(configureOptions, configureResilience: null);
+    }
+
+    /// <summary>
+    /// Adds a Strava client with direct token configuration, manual refresh support, and custom resilience options.
+    /// </summary>
+    public static IServiceCollection AddStravaClientWithTokenRefresh(
+        this IServiceCollection services,
+        Action<TokenStravaClientConfiguration, IServiceProvider> configureOptions,
+        Action<StravaResilienceOptions>? configureResilience)
+    {
         // Forward to the main managed client registration
         services.AddManagedStravaClient((config, sp) =>
         {
@@ -121,10 +159,30 @@ public static class ServiceCollectionExtensions
             config.ClientId = tokenConfig.ClientId;
             config.ClientSecret = tokenConfig.ClientSecret;
             config.AccessToken = tokenConfig.AccessToken;
+            config.RefreshToken = tokenConfig.RefreshToken;
+            config.ExpiresAt = tokenConfig.ExpiresAt;
             config.RedirectUri = tokenConfig.RedirectUri;
             config.RequestsPerFifteenMinutes = tokenConfig.RequestsPerFifteenMinutes;
             config.RequestsPerDay = tokenConfig.RequestsPerDay;
+        }, configureResilience);
+
+        return services;
+    }
+
+    internal static IServiceCollection AddStravaResilience(
+        this IServiceCollection services,
+        Action<StravaResilienceOptions>? configureResilience = null)
+    {
+        services.AddSingleton<RateLimitState>();
+        services.AddSingleton(provider =>
+        {
+            using var scope = provider.CreateScope();
+            var configuration = scope.ServiceProvider.GetRequiredService<IStravaConfiguration>();
+            var options = configuration.ResilienceOptions;
+            configureResilience?.Invoke(options);
+            return options;
         });
+        services.AddTransient<StravaResilienceHandler>();
 
         return services;
     }
