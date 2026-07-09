@@ -23,7 +23,7 @@ public abstract class StravaHttpException : StravaException
     }
 
     protected static string FormatMessage(string fallbackMessage, Fault? fault) =>
-        !string.IsNullOrWhiteSpace(fault?.Message) ? fault.Message : fallbackMessage;
+        FaultMessages.Format(fallbackMessage, fault);
 }
 
 public sealed class StravaNotFoundException : StravaHttpException
