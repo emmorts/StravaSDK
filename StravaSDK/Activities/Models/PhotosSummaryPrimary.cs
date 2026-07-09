@@ -20,12 +20,12 @@ public record PhotosSummaryPrimary
     /// <summary>
     /// Gets the unique photo identifier.
     /// </summary>
-    [JsonPropertyName("unique_id")] public string UniqueId { get; init; }
+    [JsonPropertyName("unique_id")] public string? UniqueId { get; init; }
     
     /// <summary>
     /// Gets the available photo URLs in different sizes.
     /// </summary>
-    [JsonPropertyName("urls")] public PhotoUrls Urls { get; init; }
+    [JsonPropertyName("urls")] public PhotoUrls? Urls { get; init; }
     
     /// <summary>
     /// Gets the media type of the photo.

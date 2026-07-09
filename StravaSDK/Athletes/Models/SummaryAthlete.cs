@@ -10,35 +10,35 @@ public record SummaryAthlete : MetaAthlete
     /// <summary>
     /// The athlete's first name.
     /// </summary>
-    [JsonPropertyName("firstname")] public string FirstName { get; init; }
+    [JsonPropertyName("firstname")] public string? FirstName { get; init; }
     /// <summary>
     /// The athlete's last name.
     /// </summary>
-    [JsonPropertyName("lastname")] public string LastName { get; init; }
+    [JsonPropertyName("lastname")] public string? LastName { get; init; }
     /// <summary>
     /// URL to a 62x62 pixel profile picture.
     /// </summary>
-    [JsonPropertyName("profile_medium")] public string ProfileMedium { get; init; }
+    [JsonPropertyName("profile_medium")] public string? ProfileMedium { get; init; }
     /// <summary>
     /// URL to a 124x124 pixel profile picture.
     /// </summary>
-    [JsonPropertyName("profile")] public string Profile { get; init; }
+    [JsonPropertyName("profile")] public string? Profile { get; init; }
     /// <summary>
     /// The athlete's city.
     /// </summary>
-    [JsonPropertyName("city")] public string City { get; init; }
+    [JsonPropertyName("city")] public string? City { get; init; }
     /// <summary>
     /// The athlete's state or geographical region.
     /// </summary>
-    [JsonPropertyName("state")] public string State { get; init; }
+    [JsonPropertyName("state")] public string? State { get; init; }
     /// <summary>
     /// The athlete's country.
     /// </summary>
-    [JsonPropertyName("country")] public string Country { get; init; }
+    [JsonPropertyName("country")] public string? Country { get; init; }
     /// <summary>
     /// The athlete's sex (M or F).
     /// </summary>
-    [JsonPropertyName("sex")] public string Sex { get; init; }
+    [JsonPropertyName("sex")] public string? Sex { get; init; }
     /// <summary>
     /// Whether the athlete is a premium member.
     /// </summary>
