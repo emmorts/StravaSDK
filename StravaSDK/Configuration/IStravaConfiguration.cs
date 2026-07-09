@@ -1,4 +1,5 @@
 using StravaSDK.Authentication;
+using StravaSDK.Clients;
 
 namespace StravaSDK.Configuration;
 
@@ -21,6 +22,11 @@ public interface IStravaConfiguration
     /// Gets or sets the maximum number of requests per day.
     /// </summary>
     int? RequestsPerDay { get; set; }
+
+    /// <summary>
+    /// Gets the resilience options for this configuration.
+    /// </summary>
+    StravaResilienceOptions ResilienceOptions { get; }
 
     /// <summary>
     /// Gets the authentication provider for this configuration.

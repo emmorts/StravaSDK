@@ -2,13 +2,11 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Microsoft.Extensions.Logging;
 using StravaSDK.Clients.Exceptions;
 using StravaSDK.Configuration;
-using StravaSDK.OAuth.Models;
 using StravaSDK.Serialization;
 using StravaSDK.Telemetry;
 using StravaSDK.TokenManagement;
@@ -25,6 +23,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
     private readonly HttpClient _httpClient;
     private readonly ILogger<StravaHttpClient> _logger;
     private readonly ITokenManager? _tokenManager;
+    private readonly ITokenStore? _tokenStore;
     private readonly IStravaConfiguration? _configuration;
     private RateLimiter? _shortTermRateLimiter;
     private RateLimiter? _longTermRateLimiter;
@@ -39,6 +38,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _tokenManager = tokenManager;
+        _tokenStore = null;
         _configuration = configuration;
     }
 
@@ -52,14 +52,42 @@ public sealed class StravaHttpClient : IStravaHttpClient
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _tokenManager = tokenManager;
-        _ = tokenStore;
+        _tokenStore = tokenStore;
         _configuration = configuration;
     }
 
-    private void PrepareAuthentication()
+    private async Task PrepareAuthenticationAsync(CancellationToken cancellationToken)
     {
         if (!string.IsNullOrEmpty(_temporaryAccessToken))
         {
+            return;
+        }
+
+        if (_configuration is IOAuth2Configuration { ClientId: not null } oauth2Config &&
+            _tokenManager is not null)
+        {
+            if (_configuration is ManagedStravaClientConfiguration managedConfig && _tokenStore is not null)
+            {
+                await TokenStoreSeeder.EnsureSeededAsync(managedConfig, _tokenStore, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            var accessToken = await _tokenManager
+                .GetValidAccessTokenAsync(oauth2Config.ClientId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (_configuration is ManagedStravaClientConfiguration managed &&
+                _tokenStore is not null)
+            {
+                await TokenConfigSynchronizer.SyncFromStoreAsync(managed, _tokenStore, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            if (_httpClient.DefaultRequestHeaders.Authorization?.Parameter != accessToken)
+            {
+                SetAccessToken(accessToken);
+            }
+
             return;
         }
 
@@ -82,54 +110,37 @@ public sealed class StravaHttpClient : IStravaHttpClient
             throw new InvalidOperationException("Token refresh is not available without a configuration.");
         }
 
+        if (_configuration is not IOAuth2Configuration { ClientId: not null } oauth2Config)
+        {
+            throw new InvalidOperationException(
+                "Token refresh is not supported for this configuration type. Use a managed configuration with a TokenManager.");
+        }
+
+        if (_tokenManager is null)
+        {
+            throw new InvalidOperationException(
+                "Token refresh for this configuration requires a TokenManager, which has not been configured.");
+        }
+
         StravaTelemetry.TokenRefresh.Add(1);
 
-        if (_configuration is TokenStravaClientConfiguration tokenConfig)
+        if (_configuration is ManagedStravaClientConfiguration managedConfig && _tokenStore is not null)
         {
-            if (string.IsNullOrEmpty(tokenConfig.RefreshToken) ||
-                string.IsNullOrEmpty(tokenConfig.ClientId) ||
-                string.IsNullOrEmpty(tokenConfig.ClientSecret))
-            {
-                throw new InvalidOperationException(
-                    "To refresh a token using TokenStravaClientConfiguration, the RefreshToken, ClientId, and ClientSecret properties must be set.");
-            }
-
-            var url = new StringBuilder("oauth/token");
-            url.Append($"?client_id={tokenConfig.ClientId}");
-            url.Append($"&client_secret={tokenConfig.ClientSecret}");
-            url.Append("&grant_type=refresh_token");
-            url.Append($"&refresh_token={tokenConfig.RefreshToken}");
-
-            var response = await PostAsync<object, RefreshTokenResponse>(url.ToString(), null, cancellationToken);
-
-            if (response is null)
-            {
-                throw new TokenRefreshException("Failed to refresh token: received a null response from the server.");
-            }
-
-            tokenConfig.AccessToken = response.AccessToken;
-            tokenConfig.RefreshToken = response.RefreshToken;
-            tokenConfig.ExpiresAt = response.ExpiresAt;
-
-            SetAccessToken(response.AccessToken);
-            return response.AccessToken;
+            await TokenStoreSeeder.EnsureSeededAsync(managedConfig, _tokenStore, cancellationToken)
+                .ConfigureAwait(false);
         }
 
-        if (_configuration is IOAuth2Configuration { ClientId: not null } oauth2Config)
-        {
-            if (_tokenManager is null)
-            {
-                throw new InvalidOperationException(
-                    "Token refresh for this configuration requires a TokenManager, which has not been configured.");
-            }
+        var newToken = await _tokenManager.RefreshTokenAsync(oauth2Config.ClientId, cancellationToken)
+            .ConfigureAwait(false);
 
-            var newToken = await _tokenManager.RefreshTokenAsync(oauth2Config.ClientId, cancellationToken);
-            SetAccessToken(newToken);
-            return newToken;
+        if (_configuration is ManagedStravaClientConfiguration managed && _tokenStore is not null)
+        {
+            await TokenConfigSynchronizer.SyncFromStoreAsync(managed, _tokenStore, cancellationToken)
+                .ConfigureAwait(false);
         }
 
-        throw new InvalidOperationException(
-            "Token refresh is not supported for this configuration type. Use a configuration that provides a RefreshToken and Client Credentials, or a managed configuration with a TokenManager.");
+        SetAccessToken(newToken);
+        return newToken;
     }
 
     public void AddRateLimiter(int requestsPerFifteenMinutes, int requestsPerDay)
@@ -227,7 +238,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
 
         _logger.LogDebug("{Method} {Url}", method, HttpUrlHelper.SanitizeForLogging(url));
 
-        PrepareAuthentication();
+        await PrepareAuthenticationAsync(cancellationToken).ConfigureAwait(false);
 
         RateLimitLease? shortTermLease = null;
         RateLimitLease? longTermLease = null;

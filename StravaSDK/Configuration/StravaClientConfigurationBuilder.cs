@@ -1,4 +1,6 @@
-﻿namespace StravaSDK.Configuration;
+﻿using StravaSDK.Clients;
+
+namespace StravaSDK.Configuration;
 
 public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigurationBuilder<T> 
     where T : IStravaConfiguration
@@ -59,6 +61,26 @@ public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigura
         _configuration.RequestsPerFifteenMinutes = requestsPerFifteenMinutes;
         _configuration.RequestsPerDay = requestsPerDay;
 
+        return this;
+    }
+
+    public StravaClientConfigurationBuilder<T> WithRetryPolicy(
+        int maxRetryAttempts = 3,
+        TimeSpan? baseDelay = null,
+        TimeSpan? maxDelay = null,
+        bool useJitter = true)
+    {
+        _configuration.ResilienceOptions.MaxRetryAttempts = maxRetryAttempts;
+        _configuration.ResilienceOptions.BaseDelay = baseDelay ?? TimeSpan.FromSeconds(1);
+        _configuration.ResilienceOptions.MaxDelay = maxDelay ?? TimeSpan.FromSeconds(30);
+        _configuration.ResilienceOptions.UseJitter = useJitter;
+
+        return this;
+    }
+
+    public StravaClientConfigurationBuilder<T> DisableRetries()
+    {
+        _configuration.ResilienceOptions.MaxRetryAttempts = 0;
         return this;
     }
     

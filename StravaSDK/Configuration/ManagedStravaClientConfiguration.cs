@@ -1,4 +1,5 @@
 using StravaSDK.Authentication;
+using StravaSDK.Clients;
 using StravaSDK.TokenManagement;
 
 namespace StravaSDK.Configuration;
@@ -23,6 +24,16 @@ public sealed class ManagedStravaClientConfiguration : IStravaConfiguration, IOA
     /// </summary>
     public string? AccessToken { get; set; }
 
+    /// <summary>
+    /// Gets or sets the refresh token used for automatic token refresh.
+    /// </summary>
+    public string? RefreshToken { get; set; }
+
+    /// <summary>
+    /// Gets or sets the token expiration time as Unix epoch timestamp.
+    /// </summary>
+    public long? ExpiresAt { get; set; }
+
     /// <inheritdoc />
     public string? RedirectUri { get; set; }
 
@@ -32,6 +43,8 @@ public sealed class ManagedStravaClientConfiguration : IStravaConfiguration, IOA
     /// <inheritdoc />
     public int? RequestsPerDay { get; set; } = 1000;
 
+    /// <inheritdoc />
+    public StravaResilienceOptions ResilienceOptions { get; } = new();
 
     /// <summary>
     /// Gets or sets the token manager instance.
