@@ -134,6 +134,10 @@ public sealed class TokenManager : ITokenManager
             await _tokenStore.StoreTokenAsync(clientId, newToken, cancellationToken);
             return newToken.AccessToken;
         }
+        catch (StravaHttpException ex)
+        {
+            throw new TokenRefreshException($"Failed to refresh token for client {clientId}: {ex.Message}", ex);
+        }
         catch (Exception ex) when (ex is not StravaException and not OperationCanceledException)
         {
             throw new TokenRefreshException($"Failed to refresh token for client: {clientId}", ex);
