@@ -1,3 +1,4 @@
+using Moq;
 using StravaSDK.Configuration;
 using StravaSDK.TokenManagement;
 
@@ -6,6 +7,27 @@ namespace StravaSDK.Tests.TokenManagement;
 [TestFixture]
 public class TokenStoreSeederTests
 {
+    [Test]
+    public async Task EnsureSeededAsync_WhenRefreshCredentialsMissing_DoesNotQueryTokenStore()
+    {
+        var config = new ManagedStravaClientConfiguration
+        {
+            ClientId = "test-client",
+            ClientSecret = "test-secret"
+        };
+
+        var tokenStore = new Mock<ITokenStore>();
+
+        await TokenStoreSeeder.EnsureSeededAsync(config, tokenStore.Object);
+
+        tokenStore.Verify(
+            s => s.HasTokenAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        tokenStore.Verify(
+            s => s.StoreTokenAsync(It.IsAny<string>(), It.IsAny<OAuthToken>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     [Test]
     public async Task EnsureSeededAsync_WhenExpiresAtMissing_SeedsAsExpired()
     {

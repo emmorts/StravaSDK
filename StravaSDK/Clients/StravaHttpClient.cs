@@ -63,6 +63,11 @@ public sealed class StravaHttpClient : IStravaHttpClient
             return;
         }
 
+        if (_httpClient.DefaultRequestHeaders.Authorization?.Parameter is { Length: > 0 })
+        {
+            return;
+        }
+
         if (_configuration is IOAuth2Configuration { ClientId: not null } oauth2Config &&
             _tokenManager is not null)
         {

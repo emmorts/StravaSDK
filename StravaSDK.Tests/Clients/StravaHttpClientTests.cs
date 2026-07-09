@@ -64,6 +64,49 @@ public class StravaHttpClientTests
     }
 
     [Test]
+    public async Task GetAsync_WhenAuthorizationHeaderAlreadySet_DoesNotCallTokenManager()
+    {
+        const string clientId = "managed-client";
+        var config = new ManagedStravaClientConfiguration
+        {
+            ClientId = clientId,
+            ClientSecret = "secret"
+        };
+
+        var tokenManager = new Mock<ITokenManager>();
+        var tokenStore = new Mock<ITokenStore>();
+
+        var handler = new StubHandler(request =>
+        {
+            Assert.That(request.Headers.Authorization?.Parameter, Is.EqualTo("pre-set-token"));
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{}", Encoding.UTF8, "application/json")
+            };
+        });
+
+        var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://www.strava.com/api/v3/") };
+        httpClient.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "pre-set-token");
+
+        var client = new StravaHttpClient(
+            httpClient,
+            NullLogger<StravaHttpClient>.Instance,
+            tokenManager.Object,
+            tokenStore.Object,
+            config);
+
+        await client.GetAsync<object>("athlete");
+
+        tokenManager.Verify(
+            m => m.GetValidAccessTokenAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        tokenStore.Verify(
+            s => s.HasTokenAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task GetAsync_WithManagedConfiguration_UsesTokenManagerForAuthentication()
     {
         const string clientId = "managed-client";

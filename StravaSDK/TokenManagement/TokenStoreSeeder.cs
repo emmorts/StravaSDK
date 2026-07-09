@@ -20,13 +20,13 @@ internal static class TokenStoreSeeder
             return;
         }
 
-        if (await tokenStore.HasTokenAsync(configuration.ClientId, cancellationToken))
+        if (string.IsNullOrEmpty(configuration.AccessToken) ||
+            string.IsNullOrEmpty(configuration.RefreshToken))
         {
             return;
         }
 
-        if (string.IsNullOrEmpty(configuration.AccessToken) ||
-            string.IsNullOrEmpty(configuration.RefreshToken))
+        if (await tokenStore.HasTokenAsync(configuration.ClientId, cancellationToken))
         {
             return;
         }
