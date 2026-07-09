@@ -15,7 +15,7 @@ public record PhotosSummary
     /// <summary>
     /// Gets the primary photo information.
     /// </summary>
-    [JsonPropertyName("primary")] public PhotosSummaryPrimary Primary { get; init; }
+    [JsonPropertyName("primary")] public PhotosSummaryPrimary? Primary { get; init; }
     
     /// <summary>
     /// Gets whether to use the primary photo.

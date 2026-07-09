@@ -22,7 +22,7 @@ public record DetailedAthlete : SummaryAthlete
     /// <summary>
     /// The athlete's preferred measurement system (feet or meters).
     /// </summary>
-    [JsonPropertyName("measurement_preference")] public string MeasurementPreference { get; init; }
+    [JsonPropertyName("measurement_preference")] public string? MeasurementPreference { get; init; }
     /// <summary>
     /// The athlete's functional threshold power (FTP) in watts.
     /// </summary>
@@ -34,13 +34,13 @@ public record DetailedAthlete : SummaryAthlete
     /// <summary>
     /// The athlete's bikes.
     /// </summary>
-    [JsonPropertyName("bikes")] public List<SummaryGear> Bikes { get; init; }
+    [JsonPropertyName("bikes")] public List<SummaryGear> Bikes { get; init; } = [];
     /// <summary>
     /// The athlete's shoes.
     /// </summary>
-    [JsonPropertyName("shoes")] public List<SummaryGear> Shoes { get; init; }
+    [JsonPropertyName("shoes")] public List<SummaryGear> Shoes { get; init; } = [];
     /// <summary>
     /// The athlete's clubs.
     /// </summary>
-    [JsonPropertyName("clubs")] public List<SummaryClub> Clubs { get; init; }
+    [JsonPropertyName("clubs")] public List<SummaryClub> Clubs { get; init; } = [];
 }

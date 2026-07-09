@@ -32,7 +32,13 @@ namespace StravaSDK.Tests.OAuth
         {
             const string refreshToken = "valid_refresh_token";
             var expectedUrl = $"oauth/token?client_id={_oauthConfig.ClientId}&client_secret={_oauthConfig.ClientSecret}&grant_type=refresh_token&refresh_token={refreshToken}";
-            var response = new RefreshTokenResponse { AccessToken = "new_access_token" };
+            var response = new RefreshTokenResponse
+            {
+                AccessToken = "new_access_token",
+                TokenType = "Bearer",
+                RefreshToken = "new_refresh_token",
+                Scope = "read"
+            };
 
             _mockHttpClient
                 .Setup(c => c.PostAsync<RefreshTokenResponse>(expectedUrl, It.IsAny<CancellationToken>()))
@@ -67,7 +73,12 @@ namespace StravaSDK.Tests.OAuth
         {
             const string code = "valid_auth_code";
             var expectedUrl = $"oauth/token?client_id={_oauthConfig.ClientId}&client_secret={_oauthConfig.ClientSecret}&grant_type=authorization_code&code={code}";
-            var response = new GetTokenResponse { AccessToken = "new_access_token" };
+            var response = new GetTokenResponse
+            {
+                AccessToken = "new_access_token",
+                RefreshToken = "new_refresh_token",
+                Scope = "read"
+            };
 
             _mockHttpClient
                 .Setup(c => c.PostAsync<GetTokenResponse>(expectedUrl, It.IsAny<CancellationToken>()))

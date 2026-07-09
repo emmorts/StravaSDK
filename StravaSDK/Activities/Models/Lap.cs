@@ -7,8 +7,8 @@ namespace StravaSDK.Activities.Models;
 public record Lap
 {
     [JsonPropertyName("id")] public long Id { get; init; }
-    [JsonPropertyName("activity")] public MetaActivity Activity { get; init; }
-    [JsonPropertyName("athlete")] public MetaAthlete Athlete { get; init; }
+    [JsonPropertyName("activity")] public MetaActivity? Activity { get; init; }
+    [JsonPropertyName("athlete")] public MetaAthlete? Athlete { get; init; }
     [JsonPropertyName("average_cadence")] public decimal AverageCadence { get; init; }
     [JsonPropertyName("average_speed")] public decimal AverageSpeed { get; init; }
     [JsonPropertyName("distance")] public decimal Distance { get; init; }
@@ -18,7 +18,7 @@ public record Lap
     [JsonPropertyName("lap_index")] public int LapIndex { get; init; }
     [JsonPropertyName("max_speed")] public decimal MaxSpeed { get; init; }
     [JsonPropertyName("moving_time")] public int MovingTime { get; init; }
-    [JsonPropertyName("name")] public string Name { get; init; }
+    [JsonPropertyName("name")] public string? Name { get; init; }
     [JsonPropertyName("pace_zone")] public int PaceZone { get; init; }
     [JsonPropertyName("split")] public int Split { get; init; }
     [JsonPropertyName("start_date")] public DateTime StartDate { get; init; }
