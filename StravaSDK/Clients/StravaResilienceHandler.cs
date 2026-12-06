@@ -38,14 +38,27 @@ public sealed class StravaResilienceHandler : DelegatingHandler
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        var response = await _pipeline.ExecuteAsync(
-            async token => await base.SendAsync(request, token),
-            cancellationToken);
+        // Streamed bodies (uploads) cannot be replayed, so retrying them would resend
+        // an already-consumed stream.
+        var response = HasNonReplayableContent(request.Content)
+            ? await base.SendAsync(request, cancellationToken)
+            : await _pipeline.ExecuteAsync(
+                async token => await base.SendAsync(request, token),
+                cancellationToken);
 
         _rateLimitState?.UpdateFromHeaders(response.Headers);
 
         return response;
     }
+
+    private static bool HasNonReplayableContent(HttpContent? content) =>
+        content switch
+        {
+            null => false,
+            StreamContent => true,
+            MultipartContent multipart => multipart.Any(HasNonReplayableContent),
+            _ => false
+        };
 
     private ResiliencePipeline<HttpResponseMessage> BuildPipeline(StravaResilienceOptions options)
     {

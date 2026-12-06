@@ -258,6 +258,34 @@ public class StravaResilienceHandlerTests
         Assert.That(discardedContent.IsDisposed, Is.True);
     }
 
+    [Test]
+    public async Task SendAsync_WithStreamedUploadBody_DoesNotRetry()
+    {
+        var attempts = 0;
+        var stub = new StubHandler((_, _) =>
+        {
+            attempts++;
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        });
+
+        using var invoker = CreateInvoker(
+            new StravaResilienceOptions { MaxRetryAttempts = 3, BaseDelay = TimeSpan.Zero },
+            stub);
+        using var content = new MultipartFormDataContent
+        {
+            { new StreamContent(new MemoryStream(new byte[] { 1, 2, 3 })), "file", "ride.gpx" }
+        };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://www.strava.com/api/v3/uploads")
+        {
+            Content = content
+        };
+
+        var response = await invoker.SendAsync(request, CancellationToken.None);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+        Assert.That(attempts, Is.EqualTo(1));
+    }
+
     private sealed class TrackingContent : HttpContent
     {
         public bool IsDisposed { get; private set; }
