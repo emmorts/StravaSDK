@@ -8,6 +8,8 @@ namespace StravaSDK.Clubs.Models;
 public record ClubAthlete
 {
     [JsonPropertyName("id")] public long Id { get; init; }
+    /// <summary>String representation of the identifier, recommended for consumers that cannot safely represent 64-bit integers.</summary>
+    [JsonPropertyName("id_str")] public string IdStr { get; init; } = string.Empty;
     [JsonPropertyName("resource_state")] public int ResourceState { get; init; }
     [JsonPropertyName("firstname")] public string FirstName { get; init; } = string.Empty;
     [JsonPropertyName("lastname")] public string LastName { get; init; } = string.Empty;

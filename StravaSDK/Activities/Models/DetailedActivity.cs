@@ -8,6 +8,8 @@ namespace StravaSDK.Activities.Models;
 public record DetailedActivity
 {
     [JsonPropertyName("id")] public long Id { get; init; }
+    /// <summary>String representation of the identifier, recommended for consumers that cannot safely represent 64-bit integers.</summary>
+    [JsonPropertyName("id_str")] public string IdStr { get; init; } = string.Empty;
     [JsonPropertyName("external_id")] public string? ExternalId { get; init; }
     [JsonPropertyName("upload_id")] public long? UploadId { get; init; }
     [JsonPropertyName("upload_id_str")] public string? UploadIdStr { get; init; }
