@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using StravaSDK.Activities.Models;
 using StravaSDK.Athletes.Models;
 using StravaSDK.Clients;
 using StravaSDK.Configuration;
@@ -18,9 +19,9 @@ public sealed class AthleteService(IStravaConfiguration configuration, IStravaHt
         return HttpClient.GetAsync<Zones>("athlete/zones", cancellationToken);
     }
 
-    public Task<Stats?> GetAthleteStatsAsync(long athleteId, CancellationToken cancellationToken = default)
+    public Task<ActivityStats?> GetAthleteStatsAsync(long athleteId, CancellationToken cancellationToken = default)
     {
-        return HttpClient.GetAsync<Stats>($"athletes/{athleteId}/stats", cancellationToken);
+        return HttpClient.GetAsync<ActivityStats>($"athletes/{athleteId}/stats", cancellationToken);
     }
 
     public async Task<DetailedAthlete?> UpdateAthleteAsync(UpdateableAthlete updateableAthlete, CancellationToken cancellationToken = default)

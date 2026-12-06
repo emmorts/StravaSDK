@@ -4,6 +4,12 @@ using Microsoft.Extensions.Logging;
 
 namespace StravaSDK.Serialization;
 
+/// <summary>
+/// Deserializes Strava responses tolerantly: when a single property cannot be converted,
+/// that property is removed and deserialization is retried, so one malformed value does not
+/// discard the whole payload. Removed properties are logged as warnings; callers must treat
+/// a missing value as "not parsed" rather than "absent from the response".
+/// </summary>
 internal static class ResilientJsonDeserializer
 {
     private const int MaxRecoveryAttempts = 32;

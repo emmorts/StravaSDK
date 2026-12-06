@@ -16,6 +16,10 @@ namespace StravaSDK.Clients;
 /// <summary>
 /// HTTP client for Strava API with rate limiting, authentication, and error handling.
 /// </summary>
+/// <remarks>
+/// Responses are deserialized leniently: a property whose value cannot be converted is dropped
+/// and a warning is logged, while the remainder of the payload is still returned.
+/// </remarks>
 public sealed class StravaHttpClient : IStravaHttpClient
 {
     private readonly HttpClient _httpClient;
@@ -29,7 +33,6 @@ public sealed class StravaHttpClient : IStravaHttpClient
     private RateLimiter? _longTermRateLimiter;
     private string _temporaryAccessToken = string.Empty;
     private string? _explicitAccessToken;
-    private string? _managedAccessToken;
 
     public StravaHttpClient(
         HttpClient httpClient,
@@ -56,23 +59,22 @@ public sealed class StravaHttpClient : IStravaHttpClient
         _apiBaseUri = new Uri(_apiBaseUrl);
     }
 
-    private async Task PrepareAuthenticationAsync(CancellationToken cancellationToken)
+    private async Task<string?> ResolveAccessTokenAsync(CancellationToken cancellationToken)
     {
         if (!string.IsNullOrEmpty(_temporaryAccessToken))
         {
-            return;
+            return null;
         }
 
         if (!string.IsNullOrEmpty(_explicitAccessToken))
         {
-            return;
+            return _explicitAccessToken;
         }
 
-        var currentToken = _httpClient.DefaultRequestHeaders.Authorization?.Parameter;
-        if (!string.IsNullOrEmpty(currentToken) && currentToken != _managedAccessToken)
+        if (_httpClient.DefaultRequestHeaders.Authorization?.Parameter is { Length: > 0 })
         {
             // An Authorization header supplied outside this client takes precedence.
-            return;
+            return null;
         }
 
         if (_configuration is IOAuth2Configuration { ClientId: not null } oauth2Config &&
@@ -95,34 +97,21 @@ public sealed class StravaHttpClient : IStravaHttpClient
                     .ConfigureAwait(false);
             }
 
-            ApplyManagedToken(accessToken);
-            return;
+            return accessToken;
         }
 
         if (_configuration is TokenStravaClientConfiguration tokenConfig &&
             !string.IsNullOrEmpty(tokenConfig.AccessToken))
         {
-            ApplyManagedToken(tokenConfig.AccessToken);
+            return tokenConfig.AccessToken;
         }
+
+        return null;
     }
 
-    public void SetAccessToken(string accessToken)
-    {
-        _explicitAccessToken = accessToken;
-        _managedAccessToken = null;
-        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    }
+    public void SetAccessToken(string accessToken) => _explicitAccessToken = accessToken;
 
     public void SetAccessTokenForNextRequest(string accessToken) => _temporaryAccessToken = accessToken;
-
-    private void ApplyManagedToken(string accessToken)
-    {
-        _managedAccessToken = accessToken;
-        if (_httpClient.DefaultRequestHeaders.Authorization?.Parameter != accessToken)
-        {
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        }
-    }
 
     public async Task<string> RefreshTokenAsync(CancellationToken cancellationToken = default)
     {
@@ -160,7 +149,11 @@ public sealed class StravaHttpClient : IStravaHttpClient
                 .ConfigureAwait(false);
         }
 
-        ApplyManagedToken(newToken);
+        if (_explicitAccessToken is not null)
+        {
+            _explicitAccessToken = newToken;
+        }
+
         return newToken;
     }
 
@@ -268,7 +261,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
 
         _logger.LogDebug("{Method} {Url}", method, HttpUrlHelper.SanitizeForLogging(url));
 
-        await PrepareAuthenticationAsync(cancellationToken).ConfigureAwait(false);
+        var accessToken = await ResolveAccessTokenAsync(cancellationToken).ConfigureAwait(false);
 
         RateLimitLease? shortTermLease = null;
         RateLimitLease? longTermLease = null;
@@ -295,6 +288,10 @@ public sealed class StravaHttpClient : IStravaHttpClient
             {
                 requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _temporaryAccessToken);
                 _temporaryAccessToken = string.Empty;
+            }
+            else if (!string.IsNullOrEmpty(accessToken))
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
             HttpResponseMessage responseMessage;

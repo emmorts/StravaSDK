@@ -1,4 +1,5 @@
 using Moq;
+using StravaSDK.Activities.Models;
 using StravaSDK.Athletes;
 using StravaSDK.Athletes.Models;
 using StravaSDK.Clients;
@@ -55,15 +56,15 @@ namespace StravaSDK.Tests.Athletes
         {
             const long athleteId = 123;
             var expectedUrl = $"athletes/{athleteId}/stats";
-            var stats = new Stats { BiggestRideDistance = 10000 };
-            _mockHttpClient.Setup(c => c.GetAsync<Stats>(expectedUrl, It.IsAny<CancellationToken>()))
+            var stats = new ActivityStats { BiggestRideDistance = 10000 };
+            _mockHttpClient.Setup(c => c.GetAsync<ActivityStats>(expectedUrl, It.IsAny<CancellationToken>()))
                            .ReturnsAsync(stats);
 
             var result = await _athleteService.GetAthleteStatsAsync(athleteId, CancellationToken.None);
 
             Assert.That(result, Is.Not.Null);
             Assert.That(result.BiggestRideDistance, Is.EqualTo(stats.BiggestRideDistance));
-            _mockHttpClient.Verify(c => c.GetAsync<Stats>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
+            _mockHttpClient.Verify(c => c.GetAsync<ActivityStats>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Test]

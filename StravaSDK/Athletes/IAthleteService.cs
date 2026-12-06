@@ -1,4 +1,5 @@
-﻿using StravaSDK.Athletes.Models;
+﻿using StravaSDK.Activities.Models;
+using StravaSDK.Athletes.Models;
 
 namespace StravaSDK.Athletes;
 
@@ -24,7 +25,7 @@ public interface IAthleteService : IStravaService<AthleteService>
     /// <param name="athleteId">The identifier of the athlete. Must match the authenticated athlete.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The athlete's activity stats.</returns>
-    Task<Stats?> GetAthleteStatsAsync(long athleteId, CancellationToken cancellationToken = default);
+    Task<ActivityStats?> GetAthleteStatsAsync(long athleteId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Update the currently authenticated athlete. Requires profile:write scope.

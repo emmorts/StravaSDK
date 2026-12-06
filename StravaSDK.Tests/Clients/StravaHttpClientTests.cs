@@ -345,6 +345,27 @@ public class StravaHttpClientTests
     }
 
     [Test]
+    public async Task SetAccessToken_AppliesPerRequestWithoutMutatingSharedDefaults()
+    {
+        string? requestToken = null;
+        var httpClient = new HttpClient(new StubHandler(request =>
+        {
+            requestToken = request.Headers.Authorization?.Parameter;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{}", Encoding.UTF8, "application/json")
+            };
+        }));
+        var client = new StravaHttpClient(httpClient, NullLogger<StravaHttpClient>.Instance);
+
+        client.SetAccessToken("explicit-token");
+        await client.GetAsync<object>("athlete");
+
+        Assert.That(requestToken, Is.EqualTo("explicit-token"));
+        Assert.That(httpClient.DefaultRequestHeaders.Authorization, Is.Null);
+    }
+
+    [Test]
     public async Task GetAsync_WithManagedConfiguration_ConsultsTokenManagerOnEveryRequest()
     {
         const string clientId = "managed-client";

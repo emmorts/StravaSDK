@@ -1,6 +1,5 @@
 using StravaSDK.Authentication;
 using StravaSDK.Clients;
-using StravaSDK.TokenManagement;
 
 namespace StravaSDK.Configuration;
 
@@ -50,11 +49,6 @@ public sealed class ManagedStravaClientConfiguration : IStravaConfiguration, IOA
 
     /// <inheritdoc />
     public StravaResilienceOptions ResilienceOptions { get; } = new();
-
-    /// <summary>
-    /// Gets or sets the token manager instance.
-    /// </summary>
-    public ITokenManager? TokenManager { get; set; }
 
     /// <summary>
     /// Gets the authentication provider for this configuration.
