@@ -83,34 +83,39 @@ namespace StravaSDK.Tests.Segments
             const int page = 2;
             const int perPage = 10;
             var expectedUrl = $"segments/starred?page={page}&per_page={perPage}";
-            _mockHttpClient.Setup(c => c.GetAsync<List<StarredSegment>>(expectedUrl, It.IsAny<CancellationToken>()))
+            _mockHttpClient.Setup(c => c.GetAsync<List<SummarySegment>>(expectedUrl, It.IsAny<CancellationToken>()))
                            .ReturnsAsync([]);
 
             await _segmentService.GetStarredSegmentsAsync(page, perPage, CancellationToken.None);
 
-            _mockHttpClient.Verify(c => c.GetAsync<List<StarredSegment>>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
+            _mockHttpClient.Verify(c => c.GetAsync<List<SummarySegment>>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Test]
-        public async Task StarSegmentAsync_WhenStarring_SendsCorrectBodyAndUrl()
+        public async Task StarSegmentAsync_WhenStarring_SendsFormBodyAndUrl()
         {
             const long segmentId = 98765;
             const bool starred = true;
             var expectedUrl = $"segments/{segmentId}/starred";
             var response = new StarSegmentResponse { Starred = starred };
-            _mockHttpClient.Setup(c => c.PutAsync<StarSegmentRequest, StarSegmentResponse>(
+            string? formBody = null;
+
+            _mockHttpClient.Setup(c => c.PutAsync<StarSegmentResponse>(
                                expectedUrl,
-                               It.Is<StarSegmentRequest>(req => req.Starred == starred),
+                               It.IsAny<HttpContent>(),
                                It.IsAny<CancellationToken>()))
+                           .Callback<string, HttpContent, CancellationToken>((_, content, _) =>
+                               formBody = content.ReadAsStringAsync().GetAwaiter().GetResult())
                            .ReturnsAsync(response);
 
             var result = await _segmentService.StarSegmentAsync(segmentId, starred, CancellationToken.None);
 
             Assert.That(result, Is.Not.Null);
             Assert.That(result.Starred, Is.EqualTo(starred));
-            _mockHttpClient.Verify(c => c.PutAsync<StarSegmentRequest, StarSegmentResponse>(
+            Assert.That(formBody, Is.EqualTo("starred=true"));
+            _mockHttpClient.Verify(c => c.PutAsync<StarSegmentResponse>(
                 expectedUrl,
-                It.Is<StarSegmentRequest>(req => req.Starred == starred),
+                It.IsAny<HttpContent>(),
                 It.IsAny<CancellationToken>()), Times.Once);
         }
     }

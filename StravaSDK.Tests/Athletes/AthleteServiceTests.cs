@@ -67,25 +67,39 @@ namespace StravaSDK.Tests.Athletes
         }
 
         [Test]
-        public async Task UpdateAthleteAsync_WithValidRequest_SendsCorrectBody()
+        public async Task UpdateAthleteAsync_WithValidRequest_SendsMultipartFormBody()
         {
             const string expectedUrl = "athlete";
             var request = new UpdateableAthlete { Weight = 75.5m };
             var expectedResponse = new DetailedAthlete { Id = 1, Weight = request.Weight };
-            _mockHttpClient.Setup(c => c.PutAsync<UpdateableAthlete, DetailedAthlete>(
+            string? body = null;
+
+            _mockHttpClient.Setup(c => c.PutAsync<DetailedAthlete>(
                                expectedUrl,
-                               It.IsAny<UpdateableAthlete>(),
+                               It.IsAny<HttpContent>(),
                                It.IsAny<CancellationToken>()))
+                           .Callback<string, HttpContent, CancellationToken>((_, content, _) =>
+                               body = content.ReadAsStringAsync().GetAwaiter().GetResult())
                            .ReturnsAsync(expectedResponse);
 
             var result = await _athleteService.UpdateAthleteAsync(request, CancellationToken.None);
 
             Assert.That(result, Is.Not.Null);
             Assert.That(result.Weight, Is.EqualTo(request.Weight));
-            _mockHttpClient.Verify(c => c.PutAsync<UpdateableAthlete, DetailedAthlete>(
+            Assert.That(body, Does.Contain("75.5"));
+            _mockHttpClient.Verify(c => c.PutAsync<DetailedAthlete>(
                 expectedUrl,
-                It.Is<UpdateableAthlete>(req => req.Weight == request.Weight),
+                It.IsAny<HttpContent>(),
                 It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Test]
+        public void UpdateAthleteAsync_WithoutWeight_ThrowsArgumentException()
+        {
+            var request = new UpdateableAthlete();
+
+            Assert.ThrowsAsync<ArgumentException>(() =>
+                _athleteService.UpdateAthleteAsync(request, CancellationToken.None));
         }
     }
 }

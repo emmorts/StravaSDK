@@ -344,6 +344,36 @@ public class StravaHttpClientTests
             await client.GetAsync<object>("athlete/activities"));
     }
 
+    [Test]
+    public async Task GetAsync_WithCustomApiBaseUrl_UsesConfiguredBase()
+    {
+        var config = new TokenStravaClientConfiguration
+        {
+            AccessToken = "token",
+            ApiBaseUrl = "https://api-v3.strava.com"
+        };
+        Uri? requestedUri = null;
+
+        var handler = new StubHandler(request =>
+        {
+            requestedUri = request.RequestUri;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{}", Encoding.UTF8, "application/json")
+            };
+        });
+
+        var client = new StravaHttpClient(
+            new HttpClient(handler),
+            NullLogger<StravaHttpClient>.Instance,
+            null,
+            config);
+
+        await client.GetAsync<object>("athlete");
+
+        Assert.That(requestedUri, Is.EqualTo(new Uri("https://api-v3.strava.com/athlete")));
+    }
+
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

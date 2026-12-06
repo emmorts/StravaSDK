@@ -97,6 +97,34 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
         return authClient.PostAsync(url.ToString(), cancellationToken);
     }
 
+    public async Task RevokeTokenAsync(string token, bool isRefreshToken = false, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            throw new ArgumentNullException(nameof(token));
+        }
+
+        var oauth2Config = configuration as IOAuth2Configuration
+            ?? throw new InvalidOperationException("OAuth2 operations require IOAuth2Configuration");
+        if (string.IsNullOrEmpty(oauth2Config.ClientId) || string.IsNullOrEmpty(oauth2Config.ClientSecret))
+        {
+            throw new InvalidOperationException("ClientId and ClientSecret are required to revoke a token.");
+        }
+
+        using var content = new FormUrlEncodedContent(
+        [
+            new KeyValuePair<string, string>("token", token),
+            new KeyValuePair<string, string>("token_type_hint", isRefreshToken ? "refresh_token" : "access_token")
+        ]);
+
+        await authClient.PostAsync(
+            "https://www.strava.com/oauth/revoke",
+            content,
+            oauth2Config.ClientId,
+            oauth2Config.ClientSecret,
+            cancellationToken);
+    }
+
     private static string GetScopeString(Scope scopes)
     {
         var listOfScopes = Enum.GetValues<Scope>()

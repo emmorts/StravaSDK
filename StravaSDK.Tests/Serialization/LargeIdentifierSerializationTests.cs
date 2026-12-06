@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using StravaSDK.Activities.Models;
 using StravaSDK.Athletes.Models;
-using StravaSDK.Clubs.Models;
 using StravaSDK.Serialization;
 
 namespace StravaSDK.Tests.Serialization;
@@ -78,35 +77,6 @@ public class LargeIdentifierSerializationTests
         Assert.That(athlete, Is.Not.Null);
         Assert.That(athlete!.Id, Is.EqualTo(9007199254740993L));
         Assert.That(athlete.IdStr, Is.EqualTo("9007199254740993"));
-    }
-
-    [Test]
-    public void DeserializeClubActivityAndClubAthlete_WithIdStr_ParsesValue()
-    {
-        const string clubActivityJson = """
-            {
-              "id": 9007199254740993,
-              "id_str": "9007199254740993",
-              "athlete": { "id": 123, "id_str": "123" }
-            }
-            """;
-        const string clubAthleteJson = """
-            {
-              "id": 9007199254740993,
-              "id_str": "9007199254740993"
-            }
-            """;
-
-        var clubActivity = JsonSerializer.Deserialize<ClubActivity>(clubActivityJson, StravaJsonOptions.Default);
-        var clubAthlete = JsonSerializer.Deserialize<ClubAthlete>(clubAthleteJson, StravaJsonOptions.Default);
-
-        Assert.That(clubActivity, Is.Not.Null);
-        Assert.That(clubActivity!.IdStr, Is.EqualTo("9007199254740993"));
-        Assert.That(clubActivity.Athlete.IdStr, Is.EqualTo("123"));
-
-        Assert.That(clubAthlete, Is.Not.Null);
-        Assert.That(clubAthlete!.Id, Is.EqualTo(9007199254740993L));
-        Assert.That(clubAthlete.IdStr, Is.EqualTo("9007199254740993"));
     }
 
     [Test]

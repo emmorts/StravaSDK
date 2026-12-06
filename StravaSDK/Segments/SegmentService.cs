@@ -99,10 +99,10 @@ public sealed class SegmentService(IStravaConfiguration configuration, IStravaHt
     /// <param name="perPage">The number of items per page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The starred segments.</returns>
-    public async Task<IList<StarredSegment>?> GetStarredSegmentsAsync(int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
+    public async Task<IList<SummarySegment>?> GetStarredSegmentsAsync(int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
     {
         var url = $"segments/starred?page={page}&per_page={perPage}";
-        var result = await HttpClient.GetAsync<List<StarredSegment>>(url, cancellationToken);
+        var result = await HttpClient.GetAsync<List<SummarySegment>>(url, cancellationToken);
         return result;
     }
 
@@ -113,9 +113,10 @@ public sealed class SegmentService(IStravaConfiguration configuration, IStravaHt
     /// <param name="starred">Whether to star the segment.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The response indicating the current starred state.</returns>
-    public Task<StarSegmentResponse?> StarSegmentAsync(long id, bool starred, CancellationToken cancellationToken = default)
+    public async Task<StarSegmentResponse?> StarSegmentAsync(long id, bool starred, CancellationToken cancellationToken = default)
     {
-        var request = new StarSegmentRequest { Starred = starred };
-        return HttpClient.PutAsync<StarSegmentRequest, StarSegmentResponse>($"segments/{id}/starred", request, cancellationToken);
+        using var content = new FormUrlEncodedContent(
+            [new KeyValuePair<string, string>("starred", starred ? "true" : "false")]);
+        return await HttpClient.PutAsync<StarSegmentResponse>($"segments/{id}/starred", content, cancellationToken);
     }
 }

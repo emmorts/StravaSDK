@@ -65,7 +65,7 @@ namespace StravaSDK.Tests.Activities
         }
         
         [Test]
-        public async Task CreateActivityAsync_WithValidRequest_SendsCorrectBody()
+        public async Task CreateActivityAsync_WithValidRequest_SendsFormBody()
         {
             var request = new CreateActivityRequest
             {
@@ -73,34 +73,37 @@ namespace StravaSDK.Tests.Activities
                 SportType = "Run",
                 StartDateLocal = new DateTime(2025, 7, 16, 8, 0, 0),
                 ElapsedTime = 3600,
-                Distance = 5000
+                Distance = 5000,
+                Visibility = "only_me",
+                Tags = new ActivityTags { WithPet = true, Recovery = false }
             };
             var expectedResponse = new DetailedActivity { Id = 98765, Name = request.Name };
+            string? formBody = null;
 
             _mockHttpClient
-                .Setup(c => c.PostAsync<CreateActivityRequest, DetailedActivity>(
-                    "activities", 
-                    It.IsAny<CreateActivityRequest>(), 
+                .Setup(c => c.PostAsync<DetailedActivity>(
+                    "activities",
+                    It.IsAny<HttpContent>(),
                     It.IsAny<CancellationToken>()))
+                .Callback<string, HttpContent, CancellationToken>((_, content, _) =>
+                    formBody = content.ReadAsStringAsync().GetAwaiter().GetResult())
                 .ReturnsAsync(expectedResponse);
 
             var result = await _activityService.CreateActivityAsync(request, CancellationToken.None);
 
             Assert.That(result, Is.Not.Null);
             Assert.That(result.Id, Is.EqualTo(expectedResponse.Id));
+            Assert.That(formBody, Is.Not.Null);
 
-            _mockHttpClient.Verify(
-                c => c.PostAsync<CreateActivityRequest, DetailedActivity>(
-                    "activities",
-                    It.Is<CreateActivityRequest>(req => 
-                        req.Name == request.Name && 
-                        req.SportType == request.SportType &&
-                        req.Distance == request.Distance
-                    ),
-                    It.IsAny<CancellationToken>()
-                ),
-                Times.Once
-            );
+            var decoded = Uri.UnescapeDataString(formBody!.Replace('+', ' '));
+            Assert.That(decoded, Does.Contain("name=Morning Run"));
+            Assert.That(decoded, Does.Contain("sport_type=Run"));
+            Assert.That(decoded, Does.Contain("start_date_local=2025-07-16T08:00:00"));
+            Assert.That(decoded, Does.Contain("elapsed_time=3600"));
+            Assert.That(decoded, Does.Contain("distance=5000"));
+            Assert.That(decoded, Does.Contain("visibility=only_me"));
+            Assert.That(decoded, Does.Contain("tags[WithPet]=true"));
+            Assert.That(decoded, Does.Contain("tags[Recovery]=false"));
         }
 
         [Test]

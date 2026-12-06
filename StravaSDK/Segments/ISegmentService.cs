@@ -43,7 +43,7 @@ public interface ISegmentService : IStravaService<SegmentService>
     /// <param name="perPage">The number of items per page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The starred segments.</returns>
-    Task<IList<StarredSegment>?> GetStarredSegmentsAsync(int page = 1, int perPage = 30, CancellationToken cancellationToken = default);
+    Task<IList<SummarySegment>?> GetStarredSegmentsAsync(int page = 1, int perPage = 30, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Stars or unstars a segment. Requires profile:write scope.

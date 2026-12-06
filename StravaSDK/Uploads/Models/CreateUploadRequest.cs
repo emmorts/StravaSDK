@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+using StravaSDK.Activities.Models;
 
 namespace StravaSDK.Uploads.Models;
 
@@ -36,6 +36,16 @@ public class CreateUploadRequest
     /// Whether the resulting activity should be tagged as a commute.
     /// </summary>
     public bool? Commute { get; set; }
+
+    /// <summary>
+    /// Sets the resulting activity's visibility to <c>followers_only</c> or <c>only_me</c>.
+    /// </summary>
+    public string? Visibility { get; set; }
+
+    /// <summary>
+    /// Activity tags to set on the resulting activity. Cannot be combined with <see cref="Commute"/>.
+    /// </summary>
+    public ActivityTags? Tags { get; set; }
 
     /// <summary>
     /// The format of the uploaded file.

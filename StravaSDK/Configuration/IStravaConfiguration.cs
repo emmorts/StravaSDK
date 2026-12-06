@@ -24,6 +24,11 @@ public interface IStravaConfiguration
     int? RequestsPerDay { get; set; }
 
     /// <summary>
+    /// Gets the base URL used for Strava API requests.
+    /// </summary>
+    string ApiBaseUrl => StravaClientConfiguration.DefaultApiBaseUrl;
+
+    /// <summary>
     /// Gets the resilience options for this configuration.
     /// </summary>
     StravaResilienceOptions ResilienceOptions { get; }

@@ -1,4 +1,5 @@
-﻿using StravaSDK.Athletes.Models;
+﻿using System.Globalization;
+using StravaSDK.Athletes.Models;
 using StravaSDK.Clients;
 using StravaSDK.Configuration;
 
@@ -22,8 +23,17 @@ public sealed class AthleteService(IStravaConfiguration configuration, IStravaHt
         return HttpClient.GetAsync<Stats>($"athletes/{athleteId}/stats", cancellationToken);
     }
 
-    public Task<DetailedAthlete?> UpdateAthleteAsync(UpdateableAthlete updateableAthlete, CancellationToken cancellationToken = default)
+    public async Task<DetailedAthlete?> UpdateAthleteAsync(UpdateableAthlete updateableAthlete, CancellationToken cancellationToken = default)
     {
-        return HttpClient.PutAsync<UpdateableAthlete, DetailedAthlete>("athlete", updateableAthlete, cancellationToken);
+        ArgumentNullException.ThrowIfNull(updateableAthlete);
+        if (updateableAthlete.Weight is not decimal weight)
+        {
+            throw new ArgumentException("Weight is required by the Strava API.", nameof(updateableAthlete));
+        }
+
+        using var content = new MultipartFormDataContent();
+        content.Add(new StringContent(weight.ToString(CultureInfo.InvariantCulture)), "weight");
+
+        return await HttpClient.PutAsync<DetailedAthlete>("athlete", content, cancellationToken);
     }
 }

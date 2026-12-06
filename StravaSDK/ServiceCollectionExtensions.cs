@@ -5,6 +5,7 @@ using StravaSDK.Athletes;
 using StravaSDK.Clients;
 using StravaSDK.Clubs;
 using StravaSDK.Configuration;
+using StravaSDK.Gear;
 using StravaSDK.OAuth;
 using StravaSDK.Routes;
 using StravaSDK.Segments;
@@ -112,6 +113,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IActivityService, ActivityService>();
         services.AddScoped<IAthleteService, AthleteService>();
         services.AddScoped<IClubService, ClubService>();
+        services.AddScoped<IGearService, GearService>();
         services.AddScoped<IOAuthService, OAuthService>();
         services.AddScoped<IRouteService, RouteService>();
         services.AddScoped<ISegmentService, SegmentService>();

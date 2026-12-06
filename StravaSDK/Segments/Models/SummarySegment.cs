@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace StravaSDK.Segments.Models;
 
@@ -19,6 +19,6 @@ public record SummarySegment
     [JsonPropertyName("state")] public string State { get; init; } = string.Empty;
     [JsonPropertyName("country")] public string Country { get; init; } = string.Empty;
     [JsonPropertyName("private")] public bool Private { get; init; }
-    [JsonPropertyName("athlete_pr_effort")] public SummarySegmentEffort AthletePrEffort { get; init; } = new();
-    [JsonPropertyName("athlete_segment_stats")] public SummaryPRSegmentEffort AthleteSegmentStats { get; init; } = new();
+    [JsonPropertyName("athlete_pr_effort")] public SummaryPRSegmentEffort AthletePrEffort { get; init; } = new();
+    [JsonPropertyName("athlete_segment_stats")] public SummarySegmentEffort AthleteSegmentStats { get; init; } = new();
 }

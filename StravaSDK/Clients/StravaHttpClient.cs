@@ -18,13 +18,12 @@ namespace StravaSDK.Clients;
 /// </summary>
 public sealed class StravaHttpClient : IStravaHttpClient
 {
-    private const string ApiBaseUrl = "https://www.strava.com/api/v3/";
-
     private readonly HttpClient _httpClient;
     private readonly ILogger<StravaHttpClient> _logger;
     private readonly ITokenManager? _tokenManager;
     private readonly ITokenStore? _tokenStore;
     private readonly IStravaConfiguration? _configuration;
+    private readonly string _apiBaseUrl;
     private RateLimiter? _shortTermRateLimiter;
     private RateLimiter? _longTermRateLimiter;
     private string _temporaryAccessToken = string.Empty;
@@ -40,6 +39,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         _tokenManager = tokenManager;
         _tokenStore = null;
         _configuration = configuration;
+        _apiBaseUrl = NormalizeApiBaseUrl(configuration?.ApiBaseUrl);
     }
 
     public StravaHttpClient(
@@ -54,6 +54,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         _tokenManager = tokenManager;
         _tokenStore = tokenStore;
         _configuration = configuration;
+        _apiBaseUrl = NormalizeApiBaseUrl(configuration?.ApiBaseUrl);
     }
 
     private async Task PrepareAuthenticationAsync(CancellationToken cancellationToken)
@@ -220,6 +221,12 @@ public sealed class StravaHttpClient : IStravaHttpClient
         return await ReadFromJsonAsync<TResult>(response.Content, cancellationToken);
     }
 
+    public async Task<TResult?> PutAsync<TResult>(string path, HttpContent content, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Put, GetUrl(path), content, cancellationToken);
+        return await ReadFromJsonAsync<TResult>(response.Content, cancellationToken);
+    }
+
     public async Task<TResult?> PostAsync<TResult>(string path, HttpContent content, CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(HttpMethod.Post, GetUrl(path), content, cancellationToken);
@@ -307,13 +314,26 @@ public sealed class StravaHttpClient : IStravaHttpClient
         }
     }
 
-    private static string GetUrl(string path) =>
-        path.StartsWith("https://www.strava.com", StringComparison.OrdinalIgnoreCase) ? path : $"{ApiBaseUrl}{path}";
+    private string GetUrl(string path) =>
+        Uri.TryCreate(path, UriKind.Absolute, out _) ? path : $"{_apiBaseUrl}{path}";
 
-    private static string GetTelemetryPath(string url)
+    private string GetTelemetryPath(string url) =>
+        url.StartsWith(_apiBaseUrl, StringComparison.OrdinalIgnoreCase) ? url[_apiBaseUrl.Length..] : url;
+
+    internal static string NormalizeApiBaseUrl(string? apiBaseUrl)
     {
-        const string prefix = ApiBaseUrl;
-        return url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? url[prefix.Length..] : url;
+        if (string.IsNullOrWhiteSpace(apiBaseUrl))
+        {
+            return StravaClientConfiguration.DefaultApiBaseUrl;
+        }
+
+        if (!Uri.TryCreate(apiBaseUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new ArgumentException("The API base URL must be an absolute HTTP or HTTPS URL.", nameof(apiBaseUrl));
+        }
+
+        return apiBaseUrl.EndsWith('/') ? apiBaseUrl : $"{apiBaseUrl}/";
     }
 
     private static string SanitizeUrlForLogging(string url)

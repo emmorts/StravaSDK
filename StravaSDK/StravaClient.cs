@@ -1,6 +1,7 @@
 ﻿using StravaSDK.Activities;
 using StravaSDK.Athletes;
 using StravaSDK.Clubs;
+using StravaSDK.Gear;
 using StravaSDK.OAuth;
 using StravaSDK.Routes;
 using StravaSDK.Segments;
@@ -13,6 +14,7 @@ public class StravaClient(
     IActivityService activities,
     IAthleteService athletes,
     IClubService clubs,
+    IGearService gear,
     IOAuthService oAuth,
     IRouteService routes,
     ISegmentService segments,
@@ -24,6 +26,7 @@ public class StravaClient(
     public IActivityService Activities { get; } = activities;
     public IAthleteService Athletes { get; } = athletes;
     public IClubService Clubs { get; } = clubs;
+    public IGearService Gear { get; } = gear;
     public IOAuthService OAuth { get; } = oAuth;
     public IRouteService Routes { get; } = routes;
     public ISegmentService Segments { get; } = segments;

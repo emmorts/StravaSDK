@@ -54,6 +54,8 @@ public record SummaryActivity
     [JsonPropertyName("device_name")] public string? DeviceName { get; init; }
     [JsonPropertyName("has_kudoed")] public bool HasKudoed { get; init; }
     [JsonPropertyName("gear_id")] public string? GearId { get; init; }
+    /// <summary>The tags currently applied to the activity.</summary>
+    [JsonPropertyName("tags")] public string[] Tags { get; init; } = [];
     [JsonPropertyName("kilojoules")] public decimal Kilojoules { get; init; }
     [JsonPropertyName("average_watts")] public decimal AverageWatts { get; init; }
     [JsonPropertyName("device_watts")] public bool DeviceWatts { get; init; }

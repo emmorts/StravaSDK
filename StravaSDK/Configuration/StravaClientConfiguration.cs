@@ -8,6 +8,16 @@ namespace StravaSDK.Configuration;
 /// </summary>
 public abstract class StravaClientConfiguration : IStravaConfiguration
 {
+    /// <summary>
+    /// The default Strava API base URL.
+    /// </summary>
+    public const string DefaultApiBaseUrl = "https://www.strava.com/api/v3/";
+
+    /// <summary>
+    /// Gets or sets the base URL used for Strava API requests.
+    /// </summary>
+    public string ApiBaseUrl { get; set; } = DefaultApiBaseUrl;
+
     /// <inheritdoc />
     public string? RedirectUri { get; set; }
 

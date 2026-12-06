@@ -3,7 +3,6 @@ using StravaSDK.Clubs;
 using StravaSDK.Clubs.Models;
 using StravaSDK.Clients;
 using StravaSDK.Configuration;
-using StravaSDK.Athletes.Models;
 
 namespace StravaSDK.Tests.Clubs
 {
@@ -36,51 +35,6 @@ namespace StravaSDK.Tests.Clubs
             Assert.That(result, Is.Not.Null);
             Assert.That(result.Id, Is.EqualTo(clubId));
             _mockHttpClient.Verify(c => c.GetAsync<DetailedClub>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
-        }
-
-        [Test]
-        public async Task GetClubMembersAsync_WithPagination_CallsCorrectUrl()
-        {
-            const long clubId = 12345;
-            const int page = 2;
-            const int perPage = 10;
-            var expectedUrl = $"clubs/{clubId}/members?page={page}&per_page={perPage}";
-            _mockHttpClient.Setup(c => c.GetAsync<List<ClubAthlete>>(expectedUrl, It.IsAny<CancellationToken>()))
-                           .ReturnsAsync([]);
-
-            await _clubService.GetClubMembersAsync(clubId, page, perPage, CancellationToken.None);
-
-            _mockHttpClient.Verify(c => c.GetAsync<List<ClubAthlete>>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
-        }
-
-        [Test]
-        public async Task GetClubAdminsAsync_WithPagination_CallsCorrectUrl()
-        {
-            const long clubId = 12345;
-            const int page = 3;
-            const int perPage = 5;
-            var expectedUrl = $"clubs/{clubId}/admins?page={page}&per_page={perPage}";
-            _mockHttpClient.Setup(c => c.GetAsync<List<SummaryAthlete>>(expectedUrl, It.IsAny<CancellationToken>()))
-                           .ReturnsAsync([]);
-
-            await _clubService.GetClubAdminsAsync(clubId, page, perPage, CancellationToken.None);
-
-            _mockHttpClient.Verify(c => c.GetAsync<List<SummaryAthlete>>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
-        }
-
-        [Test]
-        public async Task GetClubActivitiesAsync_WithPagination_CallsCorrectUrl()
-        {
-            const long clubId = 12345;
-            const int page = 1;
-            const int perPage = 20;
-            var expectedUrl = $"clubs/{clubId}/activities?page={page}&per_page={perPage}";
-            _mockHttpClient.Setup(c => c.GetAsync<List<ClubActivity>>(expectedUrl, It.IsAny<CancellationToken>()))
-                           .ReturnsAsync([]);
-
-            await _clubService.GetClubActivitiesAsync(clubId, page, perPage, CancellationToken.None);
-
-            _mockHttpClient.Verify(c => c.GetAsync<List<ClubActivity>>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Test]

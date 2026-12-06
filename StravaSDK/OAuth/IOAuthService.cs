@@ -37,10 +37,23 @@ public interface IOAuthService
     Task<GetTokenResponse> GetTokenAsync(string code, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Revoke an access token and its' associated refresh token.
+    /// Revoke an access token and its associated refresh token.
     /// </summary>
-    /// <param name="accessToken">Access token to revoke</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="accessToken">Access token to revoke.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <remarks>
+    /// Prefer <see cref="RevokeTokenAsync"/>; this endpoint is supported only until June 1, 2027.
+    /// </remarks>
     Task DeauthorizeAsync(string accessToken, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Revokes an access token or refresh token using Strava's recommended revoke endpoint.
+    /// </summary>
+    /// <param name="token">The access token or refresh token to revoke.</param>
+    /// <param name="isRefreshToken">True when <paramref name="token"/> is a refresh token.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <remarks>
+    /// Uses HTTP Basic authentication with the configured client id and secret.
+    /// </remarks>
+    Task RevokeTokenAsync(string token, bool isRefreshToken = false, CancellationToken cancellationToken = default);
 }

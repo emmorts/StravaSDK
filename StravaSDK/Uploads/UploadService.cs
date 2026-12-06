@@ -54,6 +54,19 @@ public sealed class UploadService : StravaService<UploadService>, IUploadService
             content.Add(new StringContent(createUploadRequest.Commute.Value ? "1" : "0"), "commute");
         }
 
+        if (!string.IsNullOrWhiteSpace(createUploadRequest.Visibility))
+        {
+            content.Add(new StringContent(createUploadRequest.Visibility), "visibility");
+        }
+
+        if (createUploadRequest.Tags is not null)
+        {
+            foreach (var tag in createUploadRequest.Tags.EnumerateSet())
+            {
+                content.Add(new StringContent(tag.Value ? "true" : "false"), $"tags[{tag.Key}]");
+            }
+        }
+
         if (createUploadRequest.DataType.HasValue)
         {
             var dataType = createUploadRequest.DataType.Value switch

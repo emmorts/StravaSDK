@@ -34,6 +34,11 @@ public sealed class ManagedStravaClientConfiguration : IStravaConfiguration, IOA
     /// </summary>
     public long? ExpiresAt { get; set; }
 
+    /// <summary>
+    /// Gets or sets the base URL used for Strava API requests.
+    /// </summary>
+    public string ApiBaseUrl { get; set; } = StravaClientConfiguration.DefaultApiBaseUrl;
+
     /// <inheritdoc />
     public string? RedirectUri { get; set; }
 

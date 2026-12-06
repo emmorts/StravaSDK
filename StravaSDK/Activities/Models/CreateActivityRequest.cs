@@ -13,4 +13,12 @@ public record CreateActivityRequest
     [JsonPropertyName("distance")] public float? Distance { get; init; }
     [JsonPropertyName("trainer")] public int? Trainer { get; init; }
     [JsonPropertyName("commute")] public int? Commute { get; init; }
+    /// <summary>
+    /// Sets the activity's visibility to <c>followers_only</c> or <c>only_me</c>.
+    /// </summary>
+    [JsonPropertyName("visibility")] public string? Visibility { get; init; }
+    /// <summary>
+    /// Activity tags to set. Cannot be combined with <see cref="Commute"/> in the same request.
+    /// </summary>
+    [JsonPropertyName("tags")] public ActivityTags? Tags { get; init; }
 }

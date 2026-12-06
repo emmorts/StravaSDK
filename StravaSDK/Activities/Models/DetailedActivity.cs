@@ -56,6 +56,8 @@ public record DetailedActivity
     [JsonPropertyName("suffer_score")] public decimal? SufferScore { get; init; }
     [JsonPropertyName("has_kudoed")] public bool HasKudoed { get; init; }
     [JsonPropertyName("gear_id")] public string? GearId { get; init; }
+    /// <summary>The tags currently applied to the activity.</summary>
+    [JsonPropertyName("tags")] public string[] Tags { get; init; } = [];
     [JsonPropertyName("gear")] public SummaryGear? Gear { get; init; }
     [JsonPropertyName("photos")] public PhotosSummary? Photos { get; init; }
     [JsonPropertyName("kilojoules")] public decimal Kilojoules { get; init; }

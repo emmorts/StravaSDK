@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using StravaSDK.Serialization;
 using StravaSDK.Telemetry;
@@ -23,32 +25,46 @@ public class AuthenticationApiClient : IAuthenticationApiClient
 
     public async Task<TResult?> GetAsync<TResult>(string url, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Get, url, null, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(HttpMethod.Get, url, null, null, cancellationToken).ConfigureAwait(false);
         return await response.Content.ReadFromJsonAsync<TResult>(StravaJsonOptions.Default, cancellationToken)
             .ConfigureAwait(false);
     }
 
     public async Task<TResult?> PostAsync<TResult>(string url, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Post, url, null, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(HttpMethod.Post, url, null, null, cancellationToken).ConfigureAwait(false);
         return await response.Content.ReadFromJsonAsync<TResult>(StravaJsonOptions.Default, cancellationToken)
             .ConfigureAwait(false);
     }
 
     public async Task PostAsync(string url, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Post, url, null, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(HttpMethod.Post, url, null, null, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task PostAsync(
+        string url,
+        HttpContent content,
+        string userName,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{userName}:{password}"));
+        var authorization = new AuthenticationHeaderValue("Basic", credentials);
+        using var response = await SendAsync(HttpMethod.Post, url, content, authorization, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task DeleteAsync(string url, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Delete, url, null, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(HttpMethod.Delete, url, null, null, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<HttpResponseMessage> SendAsync(
         HttpMethod method,
         string url,
         HttpContent? content,
+        AuthenticationHeaderValue? authorization,
         CancellationToken cancellationToken)
     {
         using var activity = StravaTelemetry.ActivitySource.StartActivity("strava.auth.http", ActivityKind.Client);
@@ -58,6 +74,11 @@ public class AuthenticationApiClient : IAuthenticationApiClient
         _logger.LogDebug("{Method} {Url}", method, HttpUrlHelper.SanitizeForLogging(url));
 
         using var request = new HttpRequestMessage(method, url) { Content = content };
+        if (authorization is not null)
+        {
+            request.Headers.Authorization = authorization;
+        }
+
         var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
         StravaTelemetry.HttpRequests.Add(1);

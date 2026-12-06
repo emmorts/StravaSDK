@@ -92,6 +92,37 @@ namespace StravaSDK.Tests.OAuth
         }
 
         [Test]
+        public async Task RevokeTokenAsync_WithAccessToken_PostsFormWithBasicAuth()
+        {
+            const string token = "token_to_revoke";
+            string? body = null;
+            string? userName = null;
+            string? password = null;
+
+            _mockHttpClient
+                .Setup(c => c.PostAsync(
+                    "https://www.strava.com/oauth/revoke",
+                    It.IsAny<System.Net.Http.HttpContent>(),
+                    _oauthConfig.ClientId!,
+                    _oauthConfig.ClientSecret!,
+                    It.IsAny<CancellationToken>()))
+                .Callback<string, System.Net.Http.HttpContent, string, string, CancellationToken>(
+                    (_, content, user, pass, _) =>
+                    {
+                        body = content.ReadAsStringAsync().GetAwaiter().GetResult();
+                        userName = user;
+                        password = pass;
+                    })
+                .Returns(Task.CompletedTask);
+
+            await _oauthService.RevokeTokenAsync(token, isRefreshToken: false, CancellationToken.None);
+
+            Assert.That(userName, Is.EqualTo(_oauthConfig.ClientId));
+            Assert.That(password, Is.EqualTo(_oauthConfig.ClientSecret));
+            Assert.That(body, Is.EqualTo("token=token_to_revoke&token_type_hint=access_token"));
+        }
+
+        [Test]
         public async Task DeauthorizeAsync_WithValidToken_BuildsCorrectUrl()
         {
             const string accessToken = "token_to_deauthorize";

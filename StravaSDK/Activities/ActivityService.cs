@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using StravaSDK.Activities.Models;
 using StravaSDK.Athletes.Models;
@@ -85,10 +86,38 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         return GetActivityStreamAsync(id, StreamHelper.GetCommonActivityStreamTypes(), cancellationToken);
     }
 
-    public Task<DetailedActivity?> CreateActivityAsync(CreateActivityRequest createActivityRequest, CancellationToken cancellationToken = default)
+    public async Task<DetailedActivity?> CreateActivityAsync(CreateActivityRequest createActivityRequest, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(createActivityRequest);
-        return HttpClient.PostAsync<CreateActivityRequest, DetailedActivity>("activities", createActivityRequest, cancellationToken);
+        using var content = new FormUrlEncodedContent(BuildCreateActivityForm(createActivityRequest));
+        return await HttpClient.PostAsync<DetailedActivity>("activities", content, cancellationToken);
+    }
+
+    private static IEnumerable<KeyValuePair<string, string>> BuildCreateActivityForm(CreateActivityRequest request)
+    {
+        yield return new("name", request.Name);
+        yield return new("sport_type", request.SportType);
+        yield return new("start_date_local", request.StartDateLocal.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture));
+        yield return new("elapsed_time", request.ElapsedTime.ToString(CultureInfo.InvariantCulture));
+
+        if (!string.IsNullOrEmpty(request.Type))
+            yield return new("type", request.Type);
+        if (request.Description is not null)
+            yield return new("description", request.Description);
+        if (request.Distance.HasValue)
+            yield return new("distance", request.Distance.Value.ToString(CultureInfo.InvariantCulture));
+        if (request.Trainer.HasValue)
+            yield return new("trainer", request.Trainer.Value.ToString(CultureInfo.InvariantCulture));
+        if (request.Commute.HasValue)
+            yield return new("commute", request.Commute.Value.ToString(CultureInfo.InvariantCulture));
+        if (!string.IsNullOrEmpty(request.Visibility))
+            yield return new("visibility", request.Visibility);
+
+        if (request.Tags is not null)
+        {
+            foreach (var tag in request.Tags.EnumerateSet())
+                yield return new($"tags[{tag.Key}]", tag.Value ? "true" : "false");
+        }
     }
 
     public Task<DetailedActivity?> UpdateActivityAsync(long id, UpdatableActivity updatableActivity, CancellationToken cancellationToken = default)
