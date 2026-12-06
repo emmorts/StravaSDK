@@ -16,10 +16,10 @@ public abstract class StravaService<T>(IStravaConfiguration configuration, IStra
     protected readonly IStravaHttpClient HttpClient = stravaHttpClient;
 
     /// <summary>
-    /// Creates a new instance of the service with the specified access token.
+    /// Configures this service to use the specified access token for subsequent requests.
     /// </summary>
     /// <param name="accessToken">The access token to use for authentication.</param>
-    /// <returns>A new instance of the service configured with the access token.</returns>
+    /// <returns>This service instance.</returns>
     public T WithAccessToken(string accessToken)
     {
         HttpClient.SetAccessToken(accessToken);
@@ -27,11 +27,11 @@ public abstract class StravaService<T>(IStravaConfiguration configuration, IStra
     }
 
     /// <summary>
-    /// Creates a new instance of the service with the specified authentication provider.
+    /// Configures this service to authenticate subsequent requests with the specified provider.
     /// </summary>
     /// <param name="authentication">The authentication provider.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A new instance of the service configured with the authentication provider.</returns>
+    /// <returns>This service instance.</returns>
     public async Task<T> WithAuthenticationAsync(IAuthentication authentication, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(authentication);

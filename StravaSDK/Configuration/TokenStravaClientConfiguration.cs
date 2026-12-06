@@ -21,7 +21,7 @@ public sealed class TokenStravaClientConfiguration : StravaClientConfiguration, 
     /// <summary>
     /// Gets or sets the token expiration time as Unix epoch timestamp.
     /// </summary>
-    public int? ExpiresAt { get; set; }
+    public long? ExpiresAt { get; set; }
 
     /// <summary>
     /// Gets or sets the OAuth2 client identifier, required for token refresh operations.

@@ -53,7 +53,7 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
 
         if (!string.IsNullOrEmpty(state))
         {
-            url.Append($"&state={state}");
+            url.Append($"&state={HttpUtility.UrlEncode(state)}");
         }
         
         return new Uri(url.ToString());
@@ -161,7 +161,7 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
                 var value = property.GetValue(additionalRedirectParameters);
                 if (value is not null)
                 {
-                    parameters.Add($"{property.Name}={value}");
+                    parameters.Add($"{HttpUtility.UrlEncode(property.Name)}={HttpUtility.UrlEncode(value.ToString())}");
                 }
             }
         }

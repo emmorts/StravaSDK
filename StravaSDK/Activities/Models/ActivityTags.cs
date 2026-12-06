@@ -10,27 +10,22 @@ public record ActivityTags
 {
     /// <summary>Whether the activity was done with a pet.</summary>
     [JsonPropertyName("WithPet")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? WithPet { get; init; }
 
     /// <summary>Whether the activity is a recovery activity.</summary>
     [JsonPropertyName("Recovery")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Recovery { get; init; }
 
     /// <summary>Whether the activity is a competition.</summary>
     [JsonPropertyName("Competition")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Competition { get; init; }
 
     /// <summary>Whether the activity supports a cause.</summary>
     [JsonPropertyName("ForACause")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? ForACause { get; init; }
 
     /// <summary>Whether the activity is a commute.</summary>
     [JsonPropertyName("Commute")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Commute { get; init; }
 
     internal IEnumerable<KeyValuePair<string, bool>> EnumerateSet()

@@ -147,6 +147,19 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         {
             ValidationHelper.ValidatePaginationParameters(page.Value, perPage.Value);
         }
+        else if (page.HasValue)
+        {
+            ValidationHelper.ValidateGreaterThanZero(page.Value, nameof(page));
+        }
+        else if (perPage.HasValue)
+        {
+            ValidationHelper.ValidateGreaterThanZero(perPage.Value, nameof(perPage));
+        }
+
+        if (pageSize.HasValue)
+        {
+            ValidationHelper.ValidateGreaterThanZero(pageSize.Value, nameof(pageSize));
+        }
 
         var url = $"activities/{id}/comments";
         var queryParams = new List<string>();
@@ -165,7 +178,7 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         }
         if (!string.IsNullOrEmpty(afterCursor))
         {
-            queryParams.Add($"after_cursor={afterCursor}");
+            queryParams.Add($"after_cursor={Uri.EscapeDataString(afterCursor)}");
         }
 
         if (queryParams.Count > 0)

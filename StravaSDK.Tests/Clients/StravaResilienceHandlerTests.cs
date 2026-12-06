@@ -228,6 +228,56 @@ public class StravaResilienceHandlerTests
         Assert.That(attempts, Is.EqualTo(1));
     }
 
+    [Test]
+    public async Task SendAsync_WhenRetrying_DisposesDiscardedResponse()
+    {
+        var attempts = 0;
+        var discardedContent = new TrackingContent();
+        var stub = new StubHandler((_, _) =>
+        {
+            attempts++;
+            if (attempts == 1)
+            {
+                return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+                {
+                    Content = discardedContent
+                };
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        });
+
+        using var invoker = CreateInvoker(
+            new StravaResilienceOptions { MaxRetryAttempts = 1, BaseDelay = TimeSpan.Zero },
+            stub);
+        var response = await invoker.SendAsync(
+            new HttpRequestMessage(HttpMethod.Get, "https://www.strava.com/api/v3/athlete/activities"),
+            CancellationToken.None);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(discardedContent.IsDisposed, Is.True);
+    }
+
+    private sealed class TrackingContent : HttpContent
+    {
+        public bool IsDisposed { get; private set; }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            Task.CompletedTask;
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return true;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            IsDisposed = true;
+            base.Dispose(disposing);
+        }
+    }
+
     private sealed class StubHandler : HttpMessageHandler
     {
         private readonly Func<HttpRequestMessage, CancellationToken, HttpResponseMessage> _responder;

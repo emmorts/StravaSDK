@@ -65,6 +65,31 @@ namespace StravaSDK.Tests.Activities
         }
         
         [Test]
+        public async Task GetActivityCommentsAsync_EncodesAfterCursor()
+        {
+            const long activityId = 123;
+            string? requestedUrl = null;
+            _mockHttpClient
+                .Setup(c => c.GetAsync<List<Comment>>(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Callback<string, CancellationToken>((url, _) => requestedUrl = url)
+                .ReturnsAsync([]);
+
+            await _activityService.GetActivityCommentsAsync(
+                activityId,
+                afterCursor: "abc+/=",
+                cancellationToken: CancellationToken.None);
+
+            Assert.That(requestedUrl, Does.Contain("after_cursor=abc%2B%2F%3D"));
+        }
+
+        [Test]
+        public void GetActivityCommentsAsync_WithInvalidPageSize_ThrowsArgumentOutOfRangeException()
+        {
+            Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+                _activityService.GetActivityCommentsAsync(123, pageSize: 0, cancellationToken: CancellationToken.None));
+        }
+
+        [Test]
         public async Task CreateActivityAsync_WithValidRequest_SendsFormBody()
         {
             var request = new CreateActivityRequest

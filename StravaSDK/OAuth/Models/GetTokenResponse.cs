@@ -5,7 +5,7 @@ namespace StravaSDK.OAuth.Models;
 
 public record GetTokenResponse
 {
-    [JsonPropertyName("expires_at")] public int ExpiresAt { get; set; }
+    [JsonPropertyName("expires_at")] public long ExpiresAt { get; set; }
     [JsonPropertyName("expires_in")] public int ExpiresIn { get; set; }
     [JsonPropertyName("access_token")] public required string AccessToken { get; set; }
     [JsonPropertyName("refresh_token")] public required string RefreshToken { get; set; }

@@ -63,6 +63,9 @@ public sealed class StravaResilienceHandler : DelegatingHandler
                 DelayGenerator = args => ValueTask.FromResult<TimeSpan?>(GetRetryDelay(args, options)),
                 OnRetry = args =>
                 {
+                    // The discarded response would otherwise hold its connection open.
+                    args.Outcome.Result?.Dispose();
+
                     StravaTelemetry.HttpRetries.Add(1);
                     _logger.LogWarning(
                         "Retrying Strava request (attempt {Attempt}/{MaxAttempts}) due to {Reason}",
@@ -95,18 +98,21 @@ public sealed class StravaResilienceHandler : DelegatingHandler
         {
             if (retryAfter.Delta is { } delta)
             {
-                return delta;
+                return Clamp(delta, options);
             }
 
             if (retryAfter.Date is { } date)
             {
                 var remaining = date - DateTimeOffset.UtcNow;
-                return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+                return Clamp(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero, options);
             }
         }
 
         return CalculateBackoff(args.AttemptNumber, options);
     }
+
+    private static TimeSpan Clamp(TimeSpan delay, StravaResilienceOptions options) =>
+        delay > options.MaxDelay ? options.MaxDelay : delay;
 
     private static TimeSpan CalculateBackoff(int attemptNumber, StravaResilienceOptions options)
     {

@@ -345,6 +345,70 @@ public class StravaHttpClientTests
     }
 
     [Test]
+    public async Task GetAsync_WithManagedConfiguration_ConsultsTokenManagerOnEveryRequest()
+    {
+        const string clientId = "managed-client";
+        var config = new ManagedStravaClientConfiguration
+        {
+            ClientId = clientId,
+            ClientSecret = "secret"
+        };
+
+        var tokenManager = new Mock<ITokenManager>();
+        tokenManager.SetupSequence(m => m.GetValidAccessTokenAsync(clientId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("token-1")
+            .ReturnsAsync("token-2");
+
+        var tokens = new List<string?>();
+        var handler = new StubHandler(request =>
+        {
+            tokens.Add(request.Headers.Authorization?.Parameter);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{}", Encoding.UTF8, "application/json")
+            };
+        });
+
+        var client = new StravaHttpClient(
+            new HttpClient(handler),
+            NullLogger<StravaHttpClient>.Instance,
+            tokenManager.Object,
+            null,
+            config);
+
+        await client.GetAsync<object>("athlete");
+        await client.GetAsync<object>("athlete");
+
+        Assert.That(tokens, Is.EqualTo(new[] { "token-1", "token-2" }));
+        tokenManager.Verify(
+            m => m.GetValidAccessTokenAsync(clientId, It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
+    }
+
+    [Test]
+    public void GetAsync_WithForeignAbsoluteUrl_ThrowsArgumentException()
+    {
+        var client = CreateClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)));
+
+        Assert.ThrowsAsync<ArgumentException>(() =>
+            client.GetAsync<object>("https://attacker.example/athlete"));
+    }
+
+    [Test]
+    public async Task PostAsync_WithEmptyResponseBody_ReturnsDefault()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(string.Empty, Encoding.UTF8, "application/json")
+        });
+        var client = CreateClient(handler);
+
+        var result = await client.PostAsync<object>("activities", new StringContent(string.Empty));
+
+        Assert.That(result, Is.Null);
+    }
+
+    [Test]
     public async Task GetAsync_WithCustomApiBaseUrl_UsesConfiguredBase()
     {
         var config = new TokenStravaClientConfiguration

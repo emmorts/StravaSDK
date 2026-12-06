@@ -28,7 +28,7 @@ public class SubscriptionService(IStravaConfiguration configuration, IAuthentica
         url.Append($"?client_id={oauth2Config.ClientId}");
         url.Append($"&client_secret={oauth2Config.ClientSecret}");
         url.Append($"&callback_url={HttpUtility.UrlEncode(callbackUrl)}");
-        url.Append($"&verify_token={verifyToken}");
+        url.Append($"&verify_token={HttpUtility.UrlEncode(verifyToken)}");
         
         var subscription = await authClient.PostAsync<Subscription>(url.ToString(), cancellationToken);
         if (subscription == null)

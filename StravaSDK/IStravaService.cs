@@ -9,17 +9,17 @@ namespace StravaSDK;
 public interface IStravaService<T>
 {
     /// <summary>
-    /// Creates a new instance of the service with the specified access token.
+    /// Configures this service to use the specified access token for subsequent requests.
     /// </summary>
     /// <param name="accessToken">The access token to use for authentication.</param>
-    /// <returns>A new instance of the service configured with the access token.</returns>
+    /// <returns>This service instance.</returns>
     T WithAccessToken(string accessToken);
 
     /// <summary>
-    /// Creates a new instance of the service with the specified authentication provider.
+    /// Configures this service to authenticate subsequent requests with the specified provider.
     /// </summary>
     /// <param name="authentication">The authentication provider.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A new instance of the service configured with the authentication provider.</returns>
+    /// <returns>This service instance.</returns>
     Task<T> WithAuthenticationAsync(IAuthentication authentication, CancellationToken cancellationToken = default);
 }
