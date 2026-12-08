@@ -5,7 +5,11 @@
     <AssemblyVersion>1.0.0</AssemblyVersion>
     <Title>StravaSDK</Title>
     <Authors>Tomas Stropus</Authors>
-    <Description>Simple C# wrapper for Strava's v3 API</Description>
+    <Description>Asynchronous .NET client for Strava's v3 API with OAuth, token refresh, retries, and rate limiting</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://emmorts.github.io/StravaSDK/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/emmorts/StravaSDK</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReleaseNotes>64-bit activity/athlete id_str support; activity tags and visibility on create, update and upload; gear endpoint; OAuth token revocation; configurable API base URL. Form-encoded create/star requests and multipart athlete updates. Fixes starred segments, segment PR effort types, token refresh and retry handling. Breaking: club activities/members/admins removed, Stats renamed to ActivityStats, StarredSegment and WithManagedToken removed.</PackageReleaseNotes>
     <PackageVersion>0.1.0</PackageVersion>
@@ -21,6 +25,7 @@
     <PackageReference Include="System.Threading.RateLimiting" Version="10.0.9" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="\" Link="README.md" />
     <InternalsVisibleTo Include="StravaSDK.Tests" />
   </ItemGroup>
   <ItemGroup>

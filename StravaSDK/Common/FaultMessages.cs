@@ -1,7 +1,17 @@
 namespace StravaSDK.Common;
 
+/// <summary>
+/// Selects the most useful message from a Strava error body.
+/// </summary>
 internal static class FaultMessages
 {
+    /// <summary>
+    /// Returns a descriptive message for the fault, preferring a recognized OAuth2 or field
+    /// validation error over the fault's own message; falls back to the supplied message.
+    /// </summary>
+    /// <param name="fallbackMessage">The message to use when the fault provides no better text.</param>
+    /// <param name="fault">The optional error body.</param>
+    /// <returns>The selected message.</returns>
     internal static string Format(string fallbackMessage, Fault? fault)
     {
         if (fault is null)

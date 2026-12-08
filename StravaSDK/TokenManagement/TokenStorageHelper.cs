@@ -1,4 +1,4 @@
-using StravaSDK.OAuth.Models;
+﻿using StravaSDK.OAuth.Models;
 
 namespace StravaSDK.TokenManagement;
 
@@ -11,7 +11,7 @@ public static class TokenStorageHelper
     /// Stores a token obtained from the OAuth flow.
     /// </summary>
     /// <param name="tokenManager">The token manager instance.</param>
-    /// <param name="clientId">The OAuth client ID.</param>
+    /// <param name="clientId">The OAuth client id, which is also used as the token store key.</param>
     /// <param name="tokenResponse">The token response from OAuth flow.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
@@ -29,7 +29,7 @@ public static class TokenStorageHelper
     /// Stores a token obtained from the refresh flow.
     /// </summary>
     /// <param name="tokenManager">The token manager instance.</param>
-    /// <param name="clientId">The OAuth client ID.</param>
+    /// <param name="clientId">The OAuth client id, which is also used as the token store key.</param>
     /// <param name="refreshResponse">The refresh token response.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing the asynchronous operation.</returns>

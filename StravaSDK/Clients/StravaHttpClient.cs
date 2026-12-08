@@ -17,8 +17,18 @@ namespace StravaSDK.Clients;
 /// HTTP client for Strava API with rate limiting, authentication, and error handling.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Responses are deserialized leniently: a property whose value cannot be converted is dropped
 /// and a warning is logged, while the remainder of the payload is still returned.
+/// </para>
+/// <para>
+/// Access tokens are resolved per request in this order: a token set with
+/// <see cref="SetAccessTokenForNextRequest"/>, a token set with <see cref="SetAccessToken"/>,
+/// an <c>Authorization</c> header already present on the underlying <see cref="HttpClient"/>,
+/// a token obtained from the configured token manager (for OAuth2 configurations), and finally
+/// the static token of a <see cref="TokenStravaClientConfiguration"/>.
+/// Absolute request URLs are only accepted for the configured API host or <c>www.strava.com</c>.
+/// </para>
 /// </remarks>
 public sealed class StravaHttpClient : IStravaHttpClient
 {
@@ -34,6 +44,14 @@ public sealed class StravaHttpClient : IStravaHttpClient
     private string _temporaryAccessToken = string.Empty;
     private string? _explicitAccessToken;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="StravaHttpClient"/> class without a token store.
+    /// </summary>
+    /// <param name="httpClient">The HTTP client used to send requests.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="tokenManager">Optional token manager used to obtain access tokens for OAuth2 configurations.</param>
+    /// <param name="configuration">Optional client configuration; supplies the API base URL and authentication source.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="httpClient"/> or <paramref name="logger"/> is <c>null</c>.</exception>
     public StravaHttpClient(
         HttpClient httpClient,
         ILogger<StravaHttpClient> logger,
@@ -43,6 +61,16 @@ public sealed class StravaHttpClient : IStravaHttpClient
     {
     }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="StravaHttpClient"/> class.
+    /// </summary>
+    /// <param name="httpClient">The HTTP client used to send requests.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="tokenManager">Optional token manager used to obtain and refresh access tokens.</param>
+    /// <param name="tokenStore">Optional token store kept in sync with the token manager for managed configurations.</param>
+    /// <param name="configuration">Optional client configuration; supplies the API base URL and authentication source.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="httpClient"/> or <paramref name="logger"/> is <c>null</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when the configured API base URL is not an absolute HTTP or HTTPS URL.</exception>
     public StravaHttpClient(
         HttpClient httpClient,
         ILogger<StravaHttpClient> logger,
@@ -109,10 +137,13 @@ public sealed class StravaHttpClient : IStravaHttpClient
         return null;
     }
 
+    /// <inheritdoc />
     public void SetAccessToken(string accessToken) => _explicitAccessToken = accessToken;
 
+    /// <inheritdoc />
     public void SetAccessTokenForNextRequest(string accessToken) => _temporaryAccessToken = accessToken;
 
+    /// <inheritdoc />
     public async Task<string> RefreshTokenAsync(CancellationToken cancellationToken = default)
     {
         if (_configuration is null)
@@ -157,6 +188,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         return newToken;
     }
 
+    /// <inheritdoc />
     public void AddRateLimiter(int requestsPerFifteenMinutes, int requestsPerDay)
     {
         _shortTermRateLimiter?.Dispose();
@@ -177,6 +209,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         });
     }
 
+    /// <inheritdoc />
     public async Task<TResult?> GetAsync<TResult>(string path, CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(HttpMethod.Get, GetUrl(path), null, cancellationToken);
@@ -189,6 +222,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         return await ReadFromJsonAsync<TResult>(response.Content, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
     public async Task<Stream> GetStreamAsync(string path, CancellationToken cancellationToken = default)
     {
         var response = await SendAsync(HttpMethod.Get, GetUrl(path), null, cancellationToken);
@@ -203,9 +237,11 @@ public sealed class StravaHttpClient : IStravaHttpClient
         return new HttpResponseStream(response, contentStream);
     }
 
+    /// <inheritdoc />
     public Task<HttpResponseMessage> PostAsync(string path, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, GetUrl(path), null, cancellationToken);
 
+    /// <inheritdoc />
     public Task<HttpResponseMessage> PostAsync<TValue>(string path, TValue? value, CancellationToken cancellationToken = default)
     {
         HttpContent? content = value is not null
@@ -214,15 +250,18 @@ public sealed class StravaHttpClient : IStravaHttpClient
         return SendAsync(HttpMethod.Post, GetUrl(path), content, cancellationToken);
     }
 
+    /// <inheritdoc />
     public Task<TResult?> PostAsync<TResult>(string path, CancellationToken cancellationToken = default) =>
         PostAsync<object, TResult>(path, null, cancellationToken);
 
+    /// <inheritdoc />
     public async Task<TResult?> PostAsync<TValue, TResult>(string path, TValue? value, CancellationToken cancellationToken = default)
     {
         using var response = await PostAsync(path, value, cancellationToken);
         return await ReadFromJsonAsync<TResult>(response.Content, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<TResult?> PutAsync<TValue, TResult>(string path, TValue? value, CancellationToken cancellationToken = default)
     {
         HttpContent? content = value is not null
@@ -232,18 +271,21 @@ public sealed class StravaHttpClient : IStravaHttpClient
         return await ReadFromJsonAsync<TResult>(response.Content, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<TResult?> PutAsync<TResult>(string path, HttpContent content, CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(HttpMethod.Put, GetUrl(path), content, cancellationToken);
         return await ReadFromJsonAsync<TResult>(response.Content, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<TResult?> PostAsync<TResult>(string path, HttpContent content, CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(HttpMethod.Post, GetUrl(path), content, cancellationToken);
         return await ReadFromJsonAsync<TResult>(response.Content, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task DeleteAsync(string url, CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(HttpMethod.Delete, GetUrl(url), null, cancellationToken);
@@ -351,6 +393,13 @@ public sealed class StravaHttpClient : IStravaHttpClient
     private string GetTelemetryPath(string url) =>
         url.StartsWith(_apiBaseUrl, StringComparison.OrdinalIgnoreCase) ? url[_apiBaseUrl.Length..] : url;
 
+    /// <summary>
+    /// Returns the default API base URL when no value is supplied, or validates and appends a
+    /// trailing slash to an absolute HTTP or HTTPS URL.
+    /// </summary>
+    /// <param name="apiBaseUrl">The configured base URL, or <c>null</c> or whitespace to use the default.</param>
+    /// <returns>The normalized base URL.</returns>
+    /// <exception cref="ArgumentException">Thrown when the value is not an absolute HTTP or HTTPS URL.</exception>
     internal static string NormalizeApiBaseUrl(string? apiBaseUrl)
     {
         if (string.IsNullOrWhiteSpace(apiBaseUrl))
@@ -378,8 +427,10 @@ public sealed class StravaHttpClient : IStravaHttpClient
         return ResilientJsonDeserializer.Deserialize<T>(json, StravaJsonOptions.Default, _logger);
     }
 
+    /// <inheritdoc />
     public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 
+    /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
         if (_shortTermRateLimiter is not null)

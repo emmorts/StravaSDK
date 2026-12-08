@@ -3,6 +3,9 @@ using StravaSDK.Athletes.Models;
 
 namespace StravaSDK.Athletes;
 
+/// <summary>
+/// Service for retrieving and updating athlete data.
+/// </summary>
 public interface IAthleteService : IStravaService<AthleteService>
 {
     /// <summary>
@@ -30,8 +33,10 @@ public interface IAthleteService : IStravaService<AthleteService>
     /// <summary>
     /// Update the currently authenticated athlete. Requires profile:write scope.
     /// </summary>
-    /// <param name="updateableAthlete">The athlete updates.</param>
+    /// <param name="updateableAthlete">The athlete updates. A weight in kilograms is required.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The updated athlete representation.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="updateableAthlete"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <see cref="UpdateableAthlete.Weight"/> is not set.</exception>
     Task<DetailedAthlete?> UpdateAthleteAsync(UpdateableAthlete updateableAthlete, CancellationToken cancellationToken = default);
 }

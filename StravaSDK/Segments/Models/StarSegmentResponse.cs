@@ -8,7 +8,7 @@ namespace StravaSDK.Segments.Models;
 public record StarSegmentResponse
 {
     /// <summary>
-    /// Whether the segment is starred.
+    /// Whether the segment is now starred by the authenticated athlete.
     /// </summary>
     [JsonPropertyName("starred")]
     public bool Starred { get; init; }

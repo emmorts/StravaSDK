@@ -8,27 +8,18 @@ namespace StravaSDK.Clubs;
 /// <summary>
 /// Service for managing clubs.
 /// </summary>
+/// <param name="configuration">The Strava client configuration.</param>
+/// <param name="stravaHttpClient">The HTTP client for making requests to the Strava API.</param>
 public sealed class ClubService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
     : StravaService<ClubService>(configuration, stravaHttpClient), IClubService
 {
-    /// <summary>
-    /// Returns a given club using its identifier.
-    /// </summary>
-    /// <param name="id">The identifier of the club.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The detailed representation of a club.</returns>
+    /// <inheritdoc />
     public Task<DetailedClub?> GetClubAsync(long id, CancellationToken cancellationToken = default)
     {
         return HttpClient.GetAsync<DetailedClub>($"clubs/{id}", cancellationToken);
     }
 
-    /// <summary>
-    /// Returns a list of the clubs whose membership includes the authenticated athlete.
-    /// </summary>
-    /// <param name="page">The page number to return.</param>
-    /// <param name="perPage">The number of items per page.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A list of summary club representations.</returns>
+    /// <inheritdoc />
     public async Task<IList<SummaryClub>?> GetAthleteClubsAsync(int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidatePaginationParameters(page, perPage);

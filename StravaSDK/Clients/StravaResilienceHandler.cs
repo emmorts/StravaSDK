@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Retry;
@@ -18,7 +18,7 @@ public sealed class StravaResilienceHandler : DelegatingHandler
     private readonly ResiliencePipeline<HttpResponseMessage> _pipeline;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="StravaResilienceHandler"/&gt; class.
+    /// Initializes a new instance of the <see cref="StravaResilienceHandler"/> class.
     /// </summary>
     /// <param name="logger">The logger.</param>
     /// <param name="options">The resilience options.</param>

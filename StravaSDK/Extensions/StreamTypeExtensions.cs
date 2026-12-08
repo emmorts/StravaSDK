@@ -2,8 +2,19 @@ using StravaSDK.Activities.Models;
 
 namespace StravaSDK.Extensions;
 
+/// <summary>
+/// Extension methods for <see cref="StreamType"/>, including conversion to Strava query values
+/// and the stream types supported by each endpoint.
+/// </summary>
 public static class StreamTypeExtensions
 {
+    /// <summary>
+    /// Converts the stream type to the value Strava expects in the <c>keys</c> query parameter,
+    /// for example <c>velocity_smooth</c>.
+    /// </summary>
+    /// <param name="streamType">The stream type.</param>
+    /// <returns>The Strava query value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown for <see cref="StreamType.Unknown"/> or an undefined value.</exception>
     public static string ToQueryString(this StreamType streamType)
     {
         return streamType switch
@@ -24,6 +35,10 @@ public static class StreamTypeExtensions
         };
     }
     
+    /// <summary>
+    /// Gets every stream type except <see cref="StreamType.Unknown"/>.
+    /// </summary>
+    /// <returns>All defined stream types.</returns>
     public static IEnumerable<StreamType> GetAllStreamTypes()
     {
         return Enum.GetValues<StreamType>().Where(t => t != StreamType.Unknown);

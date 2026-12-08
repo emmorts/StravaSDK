@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title desc">
+  <title id="title">Activity route and telemetry</title>
+  <desc id="desc">An abstract route with waypoints above synchronized distance, elevation, and heart-rate traces.</desc>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12343e"/>
+      <stop offset="1" stop-color="#0b242c"/>
+    </linearGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#57c5b5" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#57c5b5" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="638" height="418" rx="30" fill="url(#panel)" stroke="#31545d"/>
+  <g stroke="#2a4a53" stroke-width="1" opacity=".7">
+    <path d="M54 70h532M54 116h532M54 162h532M54 208h532"/>
+    <path d="M100 48v184M180 48v184M260 48v184M340 48v184M420 48v184M500 48v184"/>
+  </g>
+  <g font-family="sans-serif">
+    <text x="52" y="42" fill="#a9c4c3" font-size="13" letter-spacing="2">ACTIVITY STREAMS</text>
+    <text x="505" y="42" fill="#57c5b5" font-size="12" letter-spacing="1">TYPED DATA</text>
+  </g>
+  <path d="M82 184c42-20 53-92 104-76 43 13 48 87 96 69 45-16 57-103 108-91 41 10 36 68 78 70 39 2 48-43 86-54" fill="none" stroke="#f17654" stroke-width="6" stroke-linecap="round"/>
+  <g fill="#f8f5ef" stroke="#f17654" stroke-width="4">
+    <circle cx="82" cy="184" r="8"/><circle cx="554" cy="102" r="8"/>
+  </g>
+  <g fill="#57c5b5">
+    <circle cx="186" cy="108" r="6"/><circle cx="282" cy="177" r="6"/><circle cx="390" cy="86" r="6"/><circle cx="468" cy="156" r="6"/>
+  </g>
+  <path d="M54 254h532" stroke="#31545d"/>
+  <g font-family="sans-serif" font-size="12" fill="#a9c4c3" letter-spacing="1.5">
+    <text x="54" y="282">ELEVATION</text><text x="350" y="282">HEART RATE</text>
+  </g>
+  <path d="M54 369 89 350 120 358 153 319 185 334 217 296 248 315 282 301 304 315v55H54Z" fill="url(#area)"/>
+  <path d="M54 369 89 350 120 358 153 319 185 334 217 296 248 315 282 301 304 315" fill="none" stroke="#57c5b5" stroke-width="3" stroke-linejoin="round"/>
+  <path d="m350 351 24-2 17-31 18 45 19-19 22 4 17-34 20 45 18-10 23 2 20-24 20 30 18-5 20 2" fill="none" stroke="#f17654" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="monospace" font-size="12" fill="#d9e7e4">
+    <text x="54" y="401">186 m ASCENT</text><text x="350" y="401">142 bpm AVG</text>
+  </g>
+</svg>

@@ -8,25 +8,25 @@ namespace StravaSDK.Segments.Models;
 public record ExploreSegmentsRequest
 {
     /// <summary>
-    /// The latitude and longitude representing a point within the area to explore.
+    /// The search area as four comma-separated decimal degrees: southwest latitude, southwest longitude, northeast latitude, northeast longitude.
     /// </summary>
     [JsonPropertyName("bounds")]
     public required string Bounds { get; init; }
 
     /// <summary>
-    /// Desired activity type. May be "running" or "riding".
+    /// The desired activity type, either <c>running</c> or <c>riding</c>.
     /// </summary>
     [JsonPropertyName("activity_type")]
     public string? ActivityType { get; init; }
 
     /// <summary>
-    /// The minimum and maximum distance for the search.
+    /// The minimum climb category to include, from 0 to 5. 0 = uncategorized, 1 = Category 4, 2 = Category 3, 3 = Category 2, 4 = Category 1, 5 = Hors Catégorie.
     /// </summary>
     [JsonPropertyName("min_cat")]
     public int? MinCat { get; init; }
 
     /// <summary>
-    /// The maximum category for the search.
+    /// The maximum climb category to include, from 0 to 5. 0 = uncategorized, 1 = Category 4, 2 = Category 3, 3 = Category 2, 4 = Category 1, 5 = Hors Catégorie.
     /// </summary>
     [JsonPropertyName("max_cat")]
     public int? MaxCat { get; init; }
@@ -38,19 +38,19 @@ public record ExploreSegmentsRequest
 public record ExploreSegmentsResponse
 {
     /// <summary>
-    /// The segments found in the exploration.
+    /// The segments found by the exploration.
     /// </summary>
     [JsonPropertyName("segments")]
     public IList<ExploreSegment> Segments { get; init; } = [];
 }
 
 /// <summary>
-/// Represents a segment found during exploration.
+/// Represents a segment found by segment exploration.
 /// </summary>
 public record ExploreSegment
 {
     /// <summary>
-    /// The segment's unique identifier.
+    /// The unique identifier of the segment.
     /// </summary>
     [JsonPropertyName("id")]
     public long Id { get; init; }
@@ -62,55 +62,55 @@ public record ExploreSegment
     public string Name { get; init; } = string.Empty;
 
     /// <summary>
-    /// The segment's climb category.
+    /// The segment's climb category, from 0 (uncategorized) to 5 (Hors Catégorie).
     /// </summary>
     [JsonPropertyName("climb_category")]
     public int ClimbCategory { get; init; }
 
     /// <summary>
-    /// The segment's climb category description.
+    /// The textual description of the segment's climb category as returned by Strava.
     /// </summary>
     [JsonPropertyName("climb_category_desc")]
     public string ClimbCategoryDesc { get; init; } = string.Empty;
 
     /// <summary>
-    /// The segment's average grade.
+    /// The segment's average grade in percent.
     /// </summary>
     [JsonPropertyName("avg_grade")]
     public decimal AvgGrade { get; init; }
 
     /// <summary>
-    /// The segment's starting latitude and longitude.
+    /// The segment's starting point as [latitude, longitude] in decimal degrees.
     /// </summary>
     [JsonPropertyName("start_latlng")]
     public decimal[] StartLatLng { get; init; } = [];
 
     /// <summary>
-    /// The segment's ending latitude and longitude.
+    /// The segment's ending point as [latitude, longitude] in decimal degrees.
     /// </summary>
     [JsonPropertyName("end_latlng")]
     public decimal[] EndLatLng { get; init; } = [];
 
     /// <summary>
-    /// The segment's elevation difference.
+    /// The difference in elevation between the segment's start and end in meters.
     /// </summary>
     [JsonPropertyName("elev_difference")]
     public decimal ElevDifference { get; init; }
 
     /// <summary>
-    /// The segment's distance.
+    /// The segment's distance in meters.
     /// </summary>
     [JsonPropertyName("distance")]
     public decimal Distance { get; init; }
 
     /// <summary>
-    /// The segment's points.
+    /// The segment's encoded polyline.
     /// </summary>
     [JsonPropertyName("points")]
     public string Points { get; init; } = string.Empty;
 
     /// <summary>
-    /// Whether the segment is starred by the authenticated athlete.
+    /// Whether the authenticated athlete has starred the segment.
     /// </summary>
     [JsonPropertyName("starred")]
     public bool Starred { get; init; }

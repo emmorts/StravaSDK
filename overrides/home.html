@@ -1,0 +1,63 @@
+{% extends "main.html" %}
+
+{% block site_nav %}{% endblock %}
+
+{% block container %}
+<div class="md-content brand-home" data-md-component="content">
+  <article class="md-content__inner md-typeset">
+    <section class="brand-hero" aria-labelledby="brand-hero-title">
+      <div class="brand-hero__copy">
+        <p class="brand-kicker">STRAVASDK DOCUMENTATION</p>
+        <h1 id="brand-hero-title">StravaSDK</h1>
+        <p class="brand-hero__lead">An asynchronous .NET 10 client for the Strava v3 API. It provides typed resource services, OAuth 2.0 helpers, automatic token refresh, retries, rate limiting, and dependency-injection integration.</p>
+        <div class="brand-actions">
+          <a class="brand-button brand-button--primary" href="{{ 'tutorials/getting-started/' | url }}">Get started <span aria-hidden="true">→</span></a>
+          <a class="brand-button brand-button--secondary" href="{{ 'api/' | url }}">API reference</a>
+        </div>
+        <div class="brand-install"><span>$</span> dotnet add package StravaSDK</div>
+      </div>
+      <img class="brand-hero__art" src="{{ 'assets/brand/hero-route.svg' | url }}" alt="Abstract activity route with synchronized elevation and heart-rate streams">
+    </section>
+
+    <section class="brand-paths" aria-labelledby="brand-paths-title">
+      <p class="brand-kicker">CONTENTS</p>
+      <h2 id="brand-paths-title">Documentation sections</h2>
+      <div class="brand-card-grid">
+        <a class="brand-card" href="{{ 'tutorials/getting-started/' | url }}">
+          <span class="brand-card__type">TUTORIAL</span>
+          <h3>Get started</h3>
+          <p>Install the package, configure an access token, and read athlete and activity data.</p>
+          <span class="brand-card__link">Read the tutorial <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="brand-card" href="{{ 'how-to/' | url }}">
+          <span class="brand-card__type">HOW-TO GUIDES</span>
+          <h3>Complete a task</h3>
+          <p>Configure OAuth and token storage, paginate results, process streams, upload files, and handle errors.</p>
+          <span class="brand-card__link">Browse the guides <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="brand-card" href="{{ 'explanation/' | url }}">
+          <span class="brand-card__type">EXPLANATION</span>
+          <h3>Understand the behavior</h3>
+          <p>Review client architecture, credential selection, token refresh, request processing, and serialization.</p>
+          <span class="brand-card__link">Read the explanations <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="brand-card" href="{{ 'reference/' | url }}">
+          <span class="brand-card__type">REFERENCE</span>
+          <h3>Look up the details</h3>
+          <p>Check registration defaults, service coverage, model units, exceptions, and generated API documentation.</p>
+          <span class="brand-card__link">Browse the reference <span aria-hidden="true">→</span></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="brand-next" aria-labelledby="brand-next-title">
+      <div>
+        <p class="brand-kicker">CONFIGURATION</p>
+        <h2 id="brand-next-title">Registration modes</h2>
+        <p>Compare static-token and managed-OAuth registrations, including refresh behavior, storage requirements, defaults, and option-mapping constraints.</p>
+      </div>
+      <a class="brand-button brand-button--secondary" href="{{ 'reference/configuration/' | url }}">Configuration reference <span aria-hidden="true">→</span></a>
+    </section>
+  </article>
+</div>
+{% endblock %}

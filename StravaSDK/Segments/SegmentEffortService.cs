@@ -7,9 +7,15 @@ using StravaSDK.Segments.Models;
 
 namespace StravaSDK.Segments;
 
+/// <summary>
+/// Service for managing segment efforts.
+/// </summary>
+/// <param name="configuration">The Strava client configuration.</param>
+/// <param name="stravaHttpClient">The HTTP client for making requests to the Strava API.</param>
 public sealed class SegmentEffortService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
     : StravaService<SegmentEffortService>(configuration, stravaHttpClient), ISegmentEffortService
 {
+    /// <inheritdoc />
     public async Task<IList<DetailedSegmentEffort>?> ListSegmentEffortsAsync(long segmentId, DateTime? startDateLocal = null, DateTime? endDateLocal = null, int perPage = 30, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateGreaterThanZero(segmentId, nameof(segmentId));
@@ -30,12 +36,14 @@ public sealed class SegmentEffortService(IStravaConfiguration configuration, ISt
         return await HttpClient.GetAsync<List<DetailedSegmentEffort>>(url, cancellationToken);
     }
 
+    /// <inheritdoc />
     public Task<DetailedSegmentEffort?> GetSegmentEffortAsync(long id, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
         return HttpClient.GetAsync<DetailedSegmentEffort>($"segment_efforts/{id}", cancellationToken);
     }
 
+    /// <inheritdoc />
     public Task<ActivityStreams?> GetSegmentEffortStreamsAsync(long id, IEnumerable<StreamType> keys, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateGreaterThanZero(id, nameof(id));

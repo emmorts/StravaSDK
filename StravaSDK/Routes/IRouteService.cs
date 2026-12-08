@@ -23,9 +23,10 @@ public interface IRouteService
     /// </summary>
     /// <param name="athleteId">The identifier of the athlete. Must match the authenticated athlete.</param>
     /// <param name="page">Page number. Defaults to 1.</param>
-    /// <param name="perPage">Number of items per page. Defaults to 30.</param>
+    /// <param name="perPage">Number of items per page. Defaults to 30; maximum is 200.</param>
     /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
     /// <returns>A list of routes created by the athlete.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="athleteId"/> is not greater than zero, <paramref name="page"/> is less than 1, or <paramref name="perPage"/> is less than 1 or greater than 200.</exception>
     Task<Route[]> GetRoutesByAthleteIdAsync(long athleteId, int page = 1, int perPage = 30, CancellationToken cancellationToken = default);
     
     /// <summary>

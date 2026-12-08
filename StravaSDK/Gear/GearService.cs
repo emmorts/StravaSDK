@@ -8,15 +8,12 @@ namespace StravaSDK.Gear;
 /// <summary>
 /// Service for retrieving gear.
 /// </summary>
+/// <param name="configuration">The Strava client configuration.</param>
+/// <param name="stravaHttpClient">The HTTP client for making requests to the Strava API.</param>
 public sealed class GearService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
     : StravaService<GearService>(configuration, stravaHttpClient), IGearService
 {
-    /// <summary>
-    /// Returns the gear with the given identifier.
-    /// </summary>
-    /// <param name="id">The identifier of the gear.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The detailed gear representation.</returns>
+    /// <inheritdoc />
     public Task<DetailedGear?> GetGearAsync(string id, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateNotNullOrWhiteSpace(id, nameof(id));

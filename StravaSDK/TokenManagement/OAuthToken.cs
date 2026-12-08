@@ -1,4 +1,4 @@
-using StravaSDK.OAuth.Models;
+﻿using StravaSDK.OAuth.Models;
 
 namespace StravaSDK.TokenManagement;
 
@@ -18,30 +18,33 @@ public sealed class OAuthToken
     public required string RefreshToken { get; init; }
 
     /// <summary>
-    /// Gets the token expiration time as Unix timestamp.
+    /// Gets the time at which the access token expires, as a Unix timestamp in seconds since
+    /// 1 January 1970 UTC.
     /// </summary>
     public required long ExpiresAt { get; init; }
 
     /// <summary>
-    /// Gets the token type (typically "Bearer").
+    /// Gets the token type, typically <c>Bearer</c>.
     /// </summary>
     public required string TokenType { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the token is expired.
+    /// Gets a value indicating whether the access token has expired, based on the current UTC time.
     /// </summary>
     public bool IsExpired => DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= ExpiresAt;
 
     /// <summary>
-    /// Gets a value indicating whether the token is near expiration (within 5 minutes).
+    /// Gets a value indicating whether the access token expires within the next five minutes,
+    /// the threshold at which <see cref="TokenManager"/> refreshes it proactively.
     /// </summary>
     public bool IsNearExpiration => DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeSeconds() >= ExpiresAt;
 
     /// <summary>
-    /// Creates an OAuthToken from a GetTokenResponse.
+    /// Creates an <see cref="OAuthToken"/> from an authorization-code token response.
     /// </summary>
-    /// <param name="response">The OAuth token response.</param>
-    /// <returns>An OAuthToken instance.</returns>
+    /// <param name="response">The token response returned by the authorization-code exchange.</param>
+    /// <returns>An <see cref="OAuthToken"/> containing the access token, refresh token, and expiration.</returns>
+    /// <remarks>The token type is set to <c>Bearer</c>, which is what Strava issues.</remarks>
     public static OAuthToken FromGetTokenResponse(GetTokenResponse response)
     {
         return new OAuthToken
@@ -54,10 +57,13 @@ public sealed class OAuthToken
     }
 
     /// <summary>
-    /// Creates an OAuthToken from a RefreshTokenResponse.
+    /// Creates an <see cref="OAuthToken"/> from a token refresh response.
     /// </summary>
-    /// <param name="response">The refresh token response.</param>
-    /// <returns>An OAuthToken instance.</returns>
+    /// <param name="response">The response returned by the token refresh endpoint.</param>
+    /// <returns>An <see cref="OAuthToken"/> containing the newly issued access token, refresh token, and expiration.</returns>
+    /// <remarks>
+    /// The refresh token from the response is retained, since Strava may rotate it on each refresh.
+    /// </remarks>
     public static OAuthToken FromRefreshTokenResponse(RefreshTokenResponse response)
     {
         return new OAuthToken
@@ -70,8 +76,15 @@ public sealed class OAuthToken
     }
 
     /// <summary>
-    /// Creates an OAuthToken from configuration values.
+    /// Creates an <see cref="OAuthToken"/> from individually supplied configuration values.
     /// </summary>
+    /// <param name="accessToken">The access token.</param>
+    /// <param name="refreshToken">The refresh token.</param>
+    /// <param name="expiresAt">
+    /// The access token expiration time as a Unix timestamp in seconds since 1 January 1970 UTC.
+    /// A value that is not in the future marks the token as expired.
+    /// </param>
+    /// <returns>An <see cref="OAuthToken"/> containing the supplied values and a token type of <c>Bearer</c>.</returns>
     public static OAuthToken FromConfiguration(string accessToken, string refreshToken, long expiresAt) =>
         new()
         {

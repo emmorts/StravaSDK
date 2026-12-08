@@ -7,9 +7,15 @@ using StravaSDK.OAuth.Models;
 
 namespace StravaSDK.OAuth;
 
+/// <summary>
+/// Default <see cref="IOAuthService"/> implementation that talks to Strava's OAuth endpoints.
+/// </summary>
+/// <param name="configuration">The Strava configuration, which must implement <see cref="IOAuth2Configuration"/> for OAuth operations.</param>
+/// <param name="authClient">The lightweight HTTP client used to call the authentication endpoints.</param>
 public sealed class OAuthService(IStravaConfiguration configuration, IAuthenticationApiClient authClient)
     : IOAuthService
 {
+    /// <inheritdoc />
     public async Task<RefreshTokenResponse> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(refreshToken))
@@ -34,11 +40,13 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
         return response;
     }
 
+    /// <inheritdoc />
     public Uri GetRequestAccessUri(Scope scopes)
     {
         return GetRequestAccessUri(scopes, null, null);
     }
 
+    /// <inheritdoc />
     public Uri GetRequestAccessUri(Scope scopes, string? state, object? additionalRedirectParameters = null)
     {
         var oauth2Config = configuration as IOAuth2Configuration ?? throw new InvalidOperationException("OAuth2 operations require IOAuth2Configuration");
@@ -59,6 +67,7 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
         return new Uri(url.ToString());
     }
 
+    /// <inheritdoc />
     public async Task<GetTokenResponse> GetTokenAsync(string code, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(code))
@@ -83,6 +92,7 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
         return response;
     }
 
+    /// <inheritdoc />
     public Task DeauthorizeAsync(string accessToken, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(accessToken))
@@ -97,6 +107,7 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
         return authClient.PostAsync(url.ToString(), cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task RevokeTokenAsync(string token, bool isRefreshToken = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(token))

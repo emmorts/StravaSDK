@@ -1,11 +1,23 @@
-using StravaSDK.Clients.Exceptions;
+﻿using StravaSDK.Clients.Exceptions;
 using StravaSDK.OAuth;
 
 namespace StravaSDK.TokenManagement;
 
 /// <summary>
-/// Default implementation of ITokenManager that handles token storage and automatic refresh.
+/// Default implementation of <see cref="ITokenManager"/> that handles token storage and automatic refresh.
 /// </summary>
+/// <remarks>
+/// <para>
+/// A token is refreshed when it has expired or is within five minutes of expiring. Concurrent refreshes
+/// of the same kind for the same key are coalesced into a single call to Strava.
+/// </para>
+/// <para>
+/// When Strava rejects the refresh token as invalid, the stored token is removed, the failure is cached
+/// for one minute, and a <see cref="TokenRefreshException"/> is thrown indicating that the athlete must
+/// authorize the application again. Other refresh errors are reported as <see cref="TokenRefreshException"/>
+/// but leave the stored token in place so a later attempt can succeed.
+/// </para>
+/// </remarks>
 public sealed class TokenManager : ITokenManager
 {
     private readonly ITokenStore _tokenStore;
@@ -16,8 +28,9 @@ public sealed class TokenManager : ITokenManager
     /// Initializes a new instance of the TokenManager class.
     /// </summary>
     /// <param name="tokenStore">The token store implementation.</param>
-    /// <param name="oauthService">The OAuth service for token refresh operations.</param>
-    /// <param name="refreshCoordinator">The refresh coordinator for in-flight coalescing.</param>
+    /// <param name="oauthService">The OAuth service used to refresh tokens.</param>
+    /// <param name="refreshCoordinator">The coordinator that coalesces in-flight refreshes and caches terminal failures.</param>
+    /// <exception cref="ArgumentNullException">Thrown when any argument is null.</exception>
     public TokenManager(
         ITokenStore tokenStore,
         IOAuthService oauthService,

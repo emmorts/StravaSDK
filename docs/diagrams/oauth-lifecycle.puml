@@ -1,0 +1,42 @@
+@startuml
+!pragma layout smetana
+!include _brand.inc
+skinparam sequenceMessageAlign center
+
+actor Athlete
+participant "Your application" as App #FFF1E9
+participant "IStravaClient.OAuth" as OAuth #EAF4F2
+participant "ITokenManager" as Tokens #EAF4F2
+participant "ITokenStore" as Store #EAF4F2
+participant "Strava" as Strava #FFF1E9
+
+Athlete -> App: Connect Strava account
+App -> App: Create and persist state
+App -> OAuth: GetRequestAccessUri(scopes, state)
+OAuth --> App: Authorization URL
+App -> Athlete: Redirect to Strava
+Athlete -> Strava: Authorize selected scopes
+Strava -> App: Callback with code, scope, state
+App -> App: Validate state and granted scopes
+App -> OAuth: GetTokenAsync(code)
+OAuth -> Strava: Exchange authorization code
+Strava --> OAuth: Access token, refresh token, expiration
+OAuth --> App: GetTokenResponse
+App -> Tokens: StoreTokenAsync(clientId, token)
+Tokens -> Store: Persist complete token
+
+note over App, Strava: Later API request
+App -> Tokens: GetValidAccessTokenAsync(clientId)
+Tokens -> Store: GetTokenAsync(clientId)
+Store --> Tokens: OAuthToken
+alt Valid for more than five minutes
+  Tokens --> App: Existing access token
+else Expired or near expiration
+  Tokens -> Strava: RefreshTokenAsync(refreshToken)
+  Strava --> Tokens: New token pair and expiration
+  Tokens -> Store: Store complete new token
+  Tokens --> App: New access token
+end
+App -> Strava: API request with Bearer token
+Strava --> App: Typed API response
+@enduml

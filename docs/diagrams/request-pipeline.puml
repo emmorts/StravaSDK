@@ -1,0 +1,37 @@
+@startuml
+!include _brand.inc
+skinparam sequenceMessageAlign center
+
+participant "Resource service" as Service #EAF4F2
+participant "StravaHttpClient" as Http #EAF4F2
+participant "ITokenManager" as Tokens #EAF4F2
+participant "Local rate limiters" as Limits #FFF1E9
+participant "StravaResilienceHandler" as Retry #EAF4F2
+participant "Strava API" as Strava #FFF1E9
+
+Service -> Http: Typed operation
+Http -> Tokens: Resolve managed token when applicable
+Tokens --> Http: Valid access token
+Http -> Limits: Acquire short-term and daily permits
+alt Local permit unavailable
+  Limits --> Http: Not acquired
+  Http --> Service: StravaRateLimitExceededException\n(client-side)
+else Permits acquired
+  Http -> Retry: HTTP request with Bearer token
+  loop Up to configured retries for transient failure
+    Retry -> Strava: Send HTTP request
+    Strava --> Retry: Response or transient failure
+    Retry -> Retry: Backoff, jitter, or Retry-After
+  end
+  Retry --> Http: Final response
+  alt Non-success status
+    Http -> Http: Parse Fault and map status
+    Http --> Service: Typed StravaHttpException
+  else Success
+    Http -> Http: Deserialize JSON or return stream
+    Http --> Service: Typed result
+  end
+end
+
+note over Retry, Strava: Streamed upload bodies bypass retry\nbecause they cannot be replayed safely.
+@enduml

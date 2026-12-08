@@ -8,8 +8,19 @@ using StravaSDK.Telemetry;
 
 namespace StravaSDK.Clients;
 
+/// <summary>
+/// Translates unsuccessful Strava HTTP responses into SDK exceptions.
+/// </summary>
 internal static class StravaHttpResponseHandler
 {
+    /// <summary>
+    /// Throws a mapped <see cref="StravaHttpException"/> when the response has an unsuccessful status code.
+    /// An error body is parsed as a <see cref="Fault"/> when possible; parse failures are logged and ignored.
+    /// </summary>
+    /// <param name="response">The HTTP response to inspect.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <exception cref="StravaHttpException">Thrown when the response has an unsuccessful status code.</exception>
     internal static async Task ThrowIfFaultAsync(
         HttpResponseMessage response,
         ILogger logger,
@@ -44,6 +55,13 @@ internal static class StravaHttpResponseHandler
         throw exception;
     }
 
+    /// <summary>
+    /// Maps an HTTP status code to the corresponding <see cref="StravaHttpException"/> subtype.
+    /// </summary>
+    /// <param name="statusCode">The HTTP status code.</param>
+    /// <param name="fault">The optional parsed error body.</param>
+    /// <param name="isClientSideThrottled">Whether a 429 response originated from the SDK's local rate limiter.</param>
+    /// <returns>The mapped exception.</returns>
     internal static StravaHttpException CreateException(
         HttpStatusCode statusCode,
         Fault? fault,

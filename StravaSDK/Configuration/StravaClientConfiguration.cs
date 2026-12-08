@@ -21,10 +21,16 @@ public abstract class StravaClientConfiguration : IStravaConfiguration
     /// <inheritdoc />
     public string? RedirectUri { get; set; }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Gets or sets the maximum number of requests per 15-minute window enforced by the client.
+    /// Defaults to 100.
+    /// </summary>
     public int? RequestsPerFifteenMinutes { get; set; } = 100;
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Gets or sets the maximum number of requests per day enforced by the client.
+    /// Defaults to 1000.
+    /// </summary>
     public int? RequestsPerDay { get; set; } = 1000;
 
     /// <inheritdoc />

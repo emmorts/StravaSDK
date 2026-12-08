@@ -2,11 +2,16 @@
 
 namespace StravaSDK.Configuration;
 
+/// <summary>
+/// Default fluent builder that mutates a new instance of <typeparamref name="T"/>.
+/// </summary>
+/// <typeparam name="T">The configuration type to build; must have a public parameterless constructor.</typeparam>
 public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigurationBuilder<T> 
     where T : IStravaConfiguration
 {
     private T _configuration = Activator.CreateInstance<T>();
 
+    /// <inheritdoc />
     public StravaClientConfigurationBuilder<T> WithClientId(string clientId)
     {
         if (_configuration is IOAuth2Configuration oauth2Config)
@@ -21,6 +26,7 @@ public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigura
         return this;
     }
     
+    /// <inheritdoc />
     public StravaClientConfigurationBuilder<T> WithClientSecret(string clientSecret)
     {
         if (_configuration is IOAuth2Configuration oauth2Config)
@@ -35,6 +41,7 @@ public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigura
         return this;
     }
     
+    /// <inheritdoc />
     public StravaClientConfigurationBuilder<T> WithRedirectUri(string redirectUri)
     {
         _configuration.RedirectUri = redirectUri;
@@ -42,6 +49,7 @@ public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigura
         return this;
     }
     
+    /// <inheritdoc />
     public StravaClientConfigurationBuilder<T> WithAccessToken(string accessToken)
     {
         if (_configuration is ITokenConfiguration tokenConfig)
@@ -56,6 +64,12 @@ public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigura
         return this;
     }
     
+    /// <summary>
+    /// Sets the client-side request limits enforced by the HTTP client.
+    /// </summary>
+    /// <param name="requestsPerFifteenMinutes">The maximum number of requests per 15-minute window.</param>
+    /// <param name="requestsPerDay">The maximum number of requests per day.</param>
+    /// <returns>This builder, for chaining.</returns>
     public StravaClientConfigurationBuilder<T> WithRateLimiter(int requestsPerFifteenMinutes, int requestsPerDay)
     {
         _configuration.RequestsPerFifteenMinutes = requestsPerFifteenMinutes;
@@ -64,6 +78,14 @@ public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigura
         return this;
     }
 
+    /// <summary>
+    /// Configures the retry policy used by the resilience handler.
+    /// </summary>
+    /// <param name="maxRetryAttempts">The maximum number of retry attempts. Defaults to 3.</param>
+    /// <param name="baseDelay">The base delay between retries. Defaults to 1 second.</param>
+    /// <param name="maxDelay">The maximum delay between retries. Defaults to 30 seconds.</param>
+    /// <param name="useJitter">Whether to add random jitter to retry delays. Defaults to <c>true</c>.</param>
+    /// <returns>This builder, for chaining.</returns>
     public StravaClientConfigurationBuilder<T> WithRetryPolicy(
         int maxRetryAttempts = 3,
         TimeSpan? baseDelay = null,
@@ -78,12 +100,17 @@ public sealed class StravaClientConfigurationBuilder<T> : IStravaClientConfigura
         return this;
     }
 
+    /// <summary>
+    /// Disables automatic retries by setting the maximum retry attempts to zero.
+    /// </summary>
+    /// <returns>This builder, for chaining.</returns>
     public StravaClientConfigurationBuilder<T> DisableRetries()
     {
         _configuration.ResilienceOptions.MaxRetryAttempts = 0;
         return this;
     }
     
+    /// <inheritdoc />
     public T Build()
     {
         return _configuration;

@@ -8,11 +8,20 @@ namespace StravaSDK;
 /// Base class for Strava services that provides authentication and HTTP client access.
 /// </summary>
 /// <typeparam name="T">The concrete service type.</typeparam>
+/// <param name="configuration">The client configuration used for requests and authentication.</param>
+/// <param name="stravaHttpClient">The HTTP client used to send requests to the Strava API.</param>
 public abstract class StravaService<T>(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
     : IStravaService<T>
     where T : StravaService<T>
 {
+    /// <summary>
+    /// The client configuration used when building this service's requests and authentication.
+    /// </summary>
     protected readonly IStravaConfiguration Configuration = configuration;
+
+    /// <summary>
+    /// The HTTP client used to send requests to the Strava API.
+    /// </summary>
     protected readonly IStravaHttpClient HttpClient = stravaHttpClient;
 
     /// <summary>

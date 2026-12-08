@@ -17,6 +17,7 @@ public static class StravaConfigurationResilienceExtensions
     /// <param name="maxDelay">The maximum delay between retries. Defaults to 30 seconds.</param>
     /// <param name="useJitter">Whether to add random jitter to retry delays. Defaults to true.</param>
     /// <returns>The configuration instance for method chaining.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="configuration"/> is <c>null</c>.</exception>
     public static T WithRetryPolicy<T>(
         this T configuration,
         int maxRetryAttempts = 3,
@@ -41,6 +42,7 @@ public static class StravaConfigurationResilienceExtensions
     /// <typeparam name="T">The configuration type.</typeparam>
     /// <param name="configuration">The configuration instance.</param>
     /// <returns>The configuration instance for method chaining.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="configuration"/> is <c>null</c>.</exception>
     public static T DisableRetries<T>(this T configuration)
         where T : IStravaConfiguration
     {

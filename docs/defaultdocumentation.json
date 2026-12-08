@@ -1,0 +1,14 @@
+{
+  "AssemblyFilePath": "../StravaSDK/bin/Release/net10.0/StravaSDK.dll",
+  "DocumentationFilePath": "../StravaSDK/bin/Release/net10.0/StravaSDK.xml",
+  "OutputDirectoryPath": "api",
+  "AssemblyPageName": "index",
+  "GeneratedAccessModifiers": "Api",
+  "IncludeUndocumentedItems": true,
+  "GeneratedPages": "Assembly,Namespaces,Types",
+  "FileNameFactory": "DirectoryName",
+  "Markdown": {
+    "RemoveFileExtensionFromUrl": false,
+    "TableOfContentsModes": "Grouped,IncludeKind,IncludeSummaryWithNewLine"
+  }
+}

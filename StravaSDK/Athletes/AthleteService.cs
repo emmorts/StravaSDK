@@ -6,24 +6,33 @@ using StravaSDK.Configuration;
 
 namespace StravaSDK.Athletes;
 
+/// <summary>
+/// Service for retrieving and updating athlete data.
+/// </summary>
+/// <param name="configuration">The Strava client configuration.</param>
+/// <param name="stravaHttpClient">The HTTP client for making requests to the Strava API.</param>
 public sealed class AthleteService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
     : StravaService<AthleteService>(configuration, stravaHttpClient), IAthleteService
 {
+    /// <inheritdoc />
     public Task<DetailedAthlete?> GetAuthenticatedAthleteAsync(CancellationToken cancellationToken = default)
     {
         return HttpClient.GetAsync<DetailedAthlete>("athlete", cancellationToken);
     }
 
+    /// <inheritdoc />
     public Task<Zones?> GetAthleteZonesAsync(CancellationToken cancellationToken = default)
     {
         return HttpClient.GetAsync<Zones>("athlete/zones", cancellationToken);
     }
 
+    /// <inheritdoc />
     public Task<ActivityStats?> GetAthleteStatsAsync(long athleteId, CancellationToken cancellationToken = default)
     {
         return HttpClient.GetAsync<ActivityStats>($"athletes/{athleteId}/stats", cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<DetailedAthlete?> UpdateAthleteAsync(UpdateableAthlete updateableAthlete, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(updateableAthlete);

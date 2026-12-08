@@ -10,17 +10,17 @@ namespace StravaSDK.Uploads;
 /// </summary>
 public sealed class UploadService : StravaService<UploadService>, IUploadService
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="UploadService"/> class.
+    /// </summary>
+    /// <param name="configuration">The Strava client configuration.</param>
+    /// <param name="stravaHttpClient">The HTTP client for making requests to the Strava API.</param>
     public UploadService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient) 
         : base(configuration, stravaHttpClient)
     {
     }
 
-    /// <summary>
-    /// Uploads a new data file to create an activity from. Requires activity:write scope.
-    /// </summary>
-    /// <param name="createUploadRequest">The upload request containing the file and metadata.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A representation of the created upload.</returns>
+    /// <inheritdoc />
     public async Task<Upload?> CreateUploadAsync(CreateUploadRequest createUploadRequest, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(createUploadRequest);
@@ -100,12 +100,7 @@ public sealed class UploadService : StravaService<UploadService>, IUploadService
         return await HttpClient.PostAsync<Upload>("uploads", content, cancellationToken);
     }
 
-    /// <summary>
-    /// Returns an upload for a given identifier. Requires activity:write scope.
-    /// </summary>
-    /// <param name="uploadId">The identifier of the upload.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>Representation of the upload.</returns>
+    /// <inheritdoc />
     public Task<Upload?> GetUploadAsync(long uploadId, CancellationToken cancellationToken = default)
     {
         return HttpClient.GetAsync<Upload>($"uploads/{uploadId}", cancellationToken);

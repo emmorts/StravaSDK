@@ -13,5 +13,6 @@ public interface IGearService : IStravaService<GearService>
     /// <param name="id">The identifier of the gear.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The detailed gear representation.</returns>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see langword="null"/>, empty, or whitespace.</exception>
     Task<DetailedGear?> GetGearAsync(string id, CancellationToken cancellationToken = default);
 }

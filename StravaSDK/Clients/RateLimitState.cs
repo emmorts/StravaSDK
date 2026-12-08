@@ -12,7 +12,7 @@ namespace StravaSDK.Clients;
 public sealed record RateLimitInfo(int FifteenMinuteLimit, int FifteenMinuteUsage, int DailyLimit, int DailyUsage);
 
 /// <summary>
-/// Tracks Strava API rate-limit state parsed from <see cref="HttpResponseHeaders"/&gt;.
+/// Tracks Strava API rate-limit state parsed from <see cref="HttpResponseHeaders"/>.
 /// This state is shared across all Strava HTTP clients in the application.
 /// </summary>
 public sealed class RateLimitState
@@ -25,7 +25,7 @@ public sealed class RateLimitState
 
     /// <summary>
     /// Updates the current rate-limit state from the provided HTTP response headers.
-    /// Expects <see cref="HttpResponseHeaders"/&gt; containing <strong>X-RateLimit-Limit</strong>
+    /// Expects <see cref="HttpResponseHeaders"/> containing <strong>X-RateLimit-Limit</strong>
     /// and <strong>X-RateLimit-Usage</strong> headers in the form <code>"15min,daily"</code>.
     /// Malformed or missing headers are ignored.
     /// </summary>
@@ -66,7 +66,7 @@ public sealed class RateLimitState
 
     /// <summary>
     /// Gets a value indicating whether the current usage is near the Strava rate limit.
-    /// Returns <code>true</code> when 15-minute usage exceeds 80% or daily usage exceeds 90%.
+    /// Returns <code>true</code> when 15-minute usage reaches 80% or daily usage reaches 90%.
     /// </summary>
     /// <returns><code>true</code> if near the rate limit; otherwise, <code>false</code>.</returns>
     public bool IsNearLimit()

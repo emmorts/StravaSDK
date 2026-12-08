@@ -7,9 +7,15 @@ using StravaSDK.Subscriptions.Models;
 
 namespace StravaSDK.Subscriptions;
 
+/// <summary>
+/// Service for managing Strava push (webhook) subscriptions for an API application.
+/// </summary>
+/// <param name="configuration">The Strava configuration; it must implement <see cref="IOAuth2Configuration"/> for subscription operations.</param>
+/// <param name="authClient">The client that sends application-level requests to the Strava API.</param>
 public class SubscriptionService(IStravaConfiguration configuration, IAuthenticationApiClient authClient)
     : ISubscriptionService
 {
+    /// <inheritdoc />
     public async Task<int> CreateSubscriptionAsync(string callbackUrl, string verifyToken, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(callbackUrl))
@@ -39,6 +45,7 @@ public class SubscriptionService(IStravaConfiguration configuration, IAuthentica
         return subscription.Id;
     }
 
+    /// <inheritdoc />
     public async Task<IEnumerable<Subscription>> ListSubscriptionsAsync(CancellationToken cancellationToken)
     {
         var url = new StringBuilder("push_subscriptions");
@@ -56,6 +63,7 @@ public class SubscriptionService(IStravaConfiguration configuration, IAuthentica
         return subscriptions;
     }
 
+    /// <inheritdoc />
     public async Task DeleteSubscriptionAsync(int id, CancellationToken cancellationToken)
     {
         var url = new StringBuilder($"push_subscriptions/{id}");

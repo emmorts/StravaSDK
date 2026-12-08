@@ -41,19 +41,26 @@ public sealed class ManagedStravaClientConfiguration : IStravaConfiguration, IOA
     /// <inheritdoc />
     public string? RedirectUri { get; set; }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Gets or sets the maximum number of requests per 15-minute window enforced by the client.
+    /// Defaults to 100.
+    /// </summary>
     public int? RequestsPerFifteenMinutes { get; set; } = 100;
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Gets or sets the maximum number of requests per day enforced by the client.
+    /// Defaults to 1000.
+    /// </summary>
     public int? RequestsPerDay { get; set; } = 1000;
 
     /// <inheritdoc />
     public StravaResilienceOptions ResilienceOptions { get; } = new();
 
     /// <summary>
-    /// Gets the authentication provider for this configuration.
+    /// Gets a bearer-token authentication provider for the configured <see cref="AccessToken"/>.
     /// </summary>
     /// <returns>The authentication provider.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <see cref="AccessToken"/> is not configured.</exception>
     public IAuthentication GetAuthentication()
     {
         if (!string.IsNullOrEmpty(AccessToken))

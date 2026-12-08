@@ -1,0 +1,13 @@
+title: How-to guides
+nav:
+  - index.md
+  - authenticate-with-oauth.md
+  - store-tokens.md
+  - override-access-tokens.md
+  - paginate-activities.md
+  - work-with-streams.md
+  - upload-activities.md
+  - export-routes.md
+  - manage-webhooks.md
+  - configure-resilience.md
+  - handle-errors.md

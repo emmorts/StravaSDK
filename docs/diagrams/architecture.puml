@@ -1,0 +1,38 @@
+@startuml
+!pragma layout smetana
+!include _brand.inc
+skinparam componentStyle rectangle
+
+actor Application
+package "Scoped services" {
+  [IStravaClient] as Client
+  [Resource services] as Services
+  [IStravaHttpClient] as Http
+  [IStravaConfiguration] as Config
+  [ITokenManager] as Manager
+}
+package "Singleton infrastructure" {
+  [ITokenStore] as Store
+  [TokenRefreshCoordinator] as Coordinator
+  [RateLimitState] as RateState
+  [StravaResilienceOptions] as Options
+}
+[StravaResilienceHandler] as Retry
+[AuthenticationApiClient] as AuthClient
+[Strava API] as Strava #FFF1E9
+
+Application --> Client
+Client --> Services
+Services --> Http
+Services --> Config
+Http --> Manager
+Manager --> Store
+Manager --> Coordinator
+Http --> Retry
+Retry --> Strava
+Retry --> RateState
+Retry ..> Options
+Services --> AuthClient: OAuth and subscriptions
+AuthClient --> Retry
+AuthClient --> Strava
+@enduml

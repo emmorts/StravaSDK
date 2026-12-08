@@ -14,6 +14,16 @@ internal static class ResilientJsonDeserializer
 {
     private const int MaxRecoveryAttempts = 32;
 
+    /// <summary>
+    /// Deserializes <paramref name="json"/> into <typeparamref name="T"/>, removing individual
+    /// properties that fail conversion and retrying, up to 32 recovery attempts.
+    /// </summary>
+    /// <typeparam name="T">The target type.</typeparam>
+    /// <param name="json">The JSON text to deserialize.</param>
+    /// <param name="options">The serializer options.</param>
+    /// <param name="logger">Optional logger that receives a warning for each removed property.</param>
+    /// <returns>The deserialized value, or <c>default</c> when the JSON is <c>null</c>.</returns>
+    /// <exception cref="JsonException">Thrown when the JSON cannot be parsed or no further recovery is possible.</exception>
     public static T? Deserialize<T>(string json, JsonSerializerOptions options, ILogger? logger)
     {
         JsonNode? node;

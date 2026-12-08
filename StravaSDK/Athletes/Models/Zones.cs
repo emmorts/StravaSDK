@@ -26,7 +26,7 @@ public record Zones
 public record HeartRateZones
 {
     /// <summary>
-    /// Whether the athlete has set their heart rate zones.
+    /// Whether the athlete has set custom heart rate zones rather than using the defaults.
     /// </summary>
     [JsonPropertyName("custom_zones")]
     public bool CustomZones { get; init; }
@@ -44,13 +44,13 @@ public record HeartRateZones
 public record HeartRateZone
 {
     /// <summary>
-    /// The minimum heart rate for this zone.
+    /// The minimum heart rate for this zone, in beats per minute.
     /// </summary>
     [JsonPropertyName("min")]
     public int Min { get; init; }
 
     /// <summary>
-    /// The maximum heart rate for this zone.
+    /// The maximum heart rate for this zone, in beats per minute.
     /// </summary>
     [JsonPropertyName("max")]
     public int Max { get; init; }
@@ -74,13 +74,13 @@ public record PowerZones
 public record PowerZone
 {
     /// <summary>
-    /// The minimum power for this zone.
+    /// The minimum power for this zone, in watts.
     /// </summary>
     [JsonPropertyName("min")]
     public int Min { get; init; }
 
     /// <summary>
-    /// The maximum power for this zone.
+    /// The maximum power for this zone, in watts.
     /// </summary>
     [JsonPropertyName("max")]
     public int Max { get; init; }

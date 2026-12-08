@@ -4,7 +4,7 @@ using StravaSDK.Activities.Models;
 namespace StravaSDK.Segments.Models;
 
 /// <summary>
-/// Represents a detailed segment with additional information beyond the summary.
+/// Represents a detailed segment, including the fields of a <see cref="SummarySegment"/> plus creation metadata, counts, and hazard information.
 /// </summary>
 public record DetailedSegment : SummarySegment
 {
@@ -21,13 +21,13 @@ public record DetailedSegment : SummarySegment
     public DateTime UpdatedAt { get; init; }
 
     /// <summary>
-    /// Total elevation gain in meters.
+    /// The segment's total elevation gain in meters.
     /// </summary>
     [JsonPropertyName("total_elevation_gain")]
     public decimal TotalElevationGain { get; init; }
 
     /// <summary>
-    /// The segment's star count.
+    /// The number of athletes who have starred the segment.
     /// </summary>
     [JsonPropertyName("star_count")]
     public int StarCount { get; init; }
@@ -39,25 +39,25 @@ public record DetailedSegment : SummarySegment
     public bool Starred { get; init; }
 
     /// <summary>
-    /// The segment's effort count.
+    /// The number of efforts recorded on the segment.
     /// </summary>
     [JsonPropertyName("effort_count")]
     public int EffortCount { get; init; }
 
     /// <summary>
-    /// The segment's athlete count.
+    /// The number of athletes who have recorded an effort on the segment.
     /// </summary>
     [JsonPropertyName("athlete_count")]
     public int AthleteCount { get; init; }
 
     /// <summary>
-    /// Whether the segment is hazardous.
+    /// Whether the segment is marked as hazardous.
     /// </summary>
     [JsonPropertyName("hazardous")]
     public bool Hazardous { get; init; }
 
     /// <summary>
-    /// The segment's map.
+    /// The segment's map, including its encoded polylines.
     /// </summary>
     [JsonPropertyName("map")]
     public PolylineMap Map { get; init; } = new();

@@ -9,9 +9,15 @@ using StravaSDK.Extensions;
 
 namespace StravaSDK.Activities;
 
+/// <summary>
+/// Default <see cref="IActivityService"/> implementation backed by the Strava v3 activities endpoints.
+/// </summary>
+/// <param name="configuration">The Strava client configuration.</param>
+/// <param name="stravaHttpClient">The HTTP client for making requests to the Strava API.</param>
 public sealed class ActivityService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
     : StravaService<ActivityService>(configuration, stravaHttpClient), IActivityService
 {
+    /// <inheritdoc />
     public async Task<IList<SummaryActivity>?> ListActivitiesAsync(long? before = null, long? after = null, int page = 1,
         int perPage = 30, CancellationToken cancellationToken = default)
     {
@@ -31,6 +37,7 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         return await HttpClient.GetAsync<List<SummaryActivity>>(url, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async IAsyncEnumerable<SummaryActivity> GetAllActivitiesAsync(long? before = null, long? after = null, int perPage = 30, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidatePaginationParameters(1, perPage);
@@ -56,6 +63,7 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         }
     }
 
+    /// <inheritdoc />
     public Task<DetailedActivity?> GetActivityAsync(long id, bool? includeAllEfforts, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
@@ -70,6 +78,7 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         return HttpClient.GetAsync<DetailedActivity>(url, cancellationToken);
     }
 
+    /// <inheritdoc />
     public Task<ActivityStreams?> GetActivityStreamAsync(long id, IEnumerable<StreamType> keys,
         CancellationToken cancellationToken = default)
     {
@@ -81,11 +90,13 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         return HttpClient.GetAsync<ActivityStreams>(url, cancellationToken);
     }
 
+    /// <inheritdoc />
     public Task<ActivityStreams?> GetActivityStreamAsync(long id, CancellationToken cancellationToken = default)
     {
         return GetActivityStreamAsync(id, StreamHelper.GetCommonActivityStreamTypes(), cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<DetailedActivity?> CreateActivityAsync(CreateActivityRequest createActivityRequest, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(createActivityRequest);
@@ -120,6 +131,7 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         }
     }
 
+    /// <inheritdoc />
     public Task<DetailedActivity?> UpdateActivityAsync(long id, UpdatableActivity updatableActivity, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
@@ -127,18 +139,21 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         return HttpClient.PutAsync<UpdatableActivity, DetailedActivity>($"activities/{id}", updatableActivity, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<IList<Lap>?> GetActivityLapsAsync(long id, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
         return await HttpClient.GetAsync<List<Lap>>($"activities/{id}/laps", cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<IList<ActivityZone>?> GetActivityZonesAsync(long id, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
         return await HttpClient.GetAsync<List<ActivityZone>>($"activities/{id}/zones", cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<IList<Comment>?> GetActivityCommentsAsync(long id, int? page = null, int? perPage = null, int? pageSize = null, string? afterCursor = null, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
@@ -189,6 +204,7 @@ public sealed class ActivityService(IStravaConfiguration configuration, IStravaH
         return await HttpClient.GetAsync<List<Comment>>(url, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<IList<SummaryAthlete>?> GetActivityKudoersAsync(long id, int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateGreaterThanZero(id, nameof(id));

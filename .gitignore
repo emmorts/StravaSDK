@@ -134,3 +134,11 @@ _NCrunch*
 
 .idea
 nupkgs
+
+# Generated documentation and local tool caches
+site/
+docs/api/*.md
+docs/api/**/*.md
+docs/assets/diagrams/
+.docs-cache/
+.memini/

@@ -21,27 +21,13 @@ public class RouteService : StravaService<RouteService>, IRouteService
     {
     }
 
-    /// <summary>
-    /// Gets a route by its unique identifier.
-    /// Requires read_all scope for private routes.
-    /// </summary>
-    /// <param name="id">The identifier of the route.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>The route, or null if not found.</returns>
+    /// <inheritdoc />
     public async Task<Route?> GetRouteByIdAsync(long id, CancellationToken cancellationToken = default)
     {
         return await HttpClient.GetAsync<Route>($"routes/{id}", cancellationToken);
     }
 
-    /// <summary>
-    /// Gets routes created by the specified athlete.
-    /// Private routes are filtered out unless requested by a token with read_all scope.
-    /// </summary>
-    /// <param name="athleteId">The identifier of the athlete. Must match the authenticated athlete.</param>
-    /// <param name="page">Page number. Defaults to 1.</param>
-    /// <param name="perPage">Number of items per page. Defaults to 30.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A list of routes created by the athlete.</returns>
+    /// <inheritdoc />
     public async Task<Route[]> GetRoutesByAthleteIdAsync(long athleteId, int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateGreaterThanZero(athleteId, nameof(athleteId));
@@ -61,13 +47,7 @@ public class RouteService : StravaService<RouteService>, IRouteService
         return result ?? [];
     }
 
-    /// <summary>
-    /// Exports a route as a GPX file.
-    /// Requires read_all scope for private routes.
-    /// </summary>
-    /// <param name="id">The identifier of the route.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>The GPX file contents as a string.</returns>
+    /// <inheritdoc />
     public async Task<string> ExportRouteAsGpxAsync(long id, CancellationToken cancellationToken = default)
     {
         var result = await HttpClient.GetAsync<string>($"routes/{id}/export_gpx", cancellationToken);
@@ -75,25 +55,13 @@ public class RouteService : StravaService<RouteService>, IRouteService
         return result ?? string.Empty;
     }
 
-    /// <summary>
-    /// Exports a route as a GPX file and returns it as a stream.
-    /// Requires read_all scope for private routes.
-    /// </summary>
-    /// <param name="id">The identifier of the route.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>The GPX file contents as a stream.</returns>
+    /// <inheritdoc />
     public async Task<Stream> ExportRouteAsGpxStreamAsync(long id, CancellationToken cancellationToken = default)
     {
         return await HttpClient.GetStreamAsync($"routes/{id}/export_gpx", cancellationToken);
     }
 
-    /// <summary>
-    /// Exports a route as a TCX file.
-    /// Requires read_all scope for private routes.
-    /// </summary>
-    /// <param name="id">The identifier of the route.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>The TCX file contents as a string.</returns>
+    /// <inheritdoc />
     public async Task<string> ExportRouteAsTcxAsync(long id, CancellationToken cancellationToken = default)
     {
         var result = await HttpClient.GetAsync<string>($"routes/{id}/export_tcx", cancellationToken);
@@ -101,24 +69,13 @@ public class RouteService : StravaService<RouteService>, IRouteService
         return result ?? string.Empty;
     }
 
-    /// <summary>
-    /// Exports a route as a TCX file and returns it as a stream.
-    /// Requires read_all scope for private routes.
-    /// </summary>
-    /// <param name="id">The identifier of the route.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>The TCX file contents as a stream.</returns>
+    /// <inheritdoc />
     public async Task<Stream> ExportRouteAsTcxStreamAsync(long id, CancellationToken cancellationToken = default)
     {
         return await HttpClient.GetStreamAsync($"routes/{id}/export_tcx", cancellationToken);
     }
 
-    /// <summary>
-    /// Returns the given route's streams. Requires read_all scope for private routes.
-    /// </summary>
-    /// <param name="id">The identifier of the route.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>The route's streams (distance, latlng, altitude only).</returns>
+    /// <inheritdoc />
     public async Task<ActivityStreams?> GetRouteStreamsAsync(long id, CancellationToken cancellationToken = default)
     {
         return await HttpClient.GetAsync<ActivityStreams>($"routes/{id}/streams", cancellationToken);
