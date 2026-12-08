@@ -1,1 +1,0 @@
-dotnet pack .\StravaSDK\StravaSDK.csproj --output .\StravaSDK\nupkgs
