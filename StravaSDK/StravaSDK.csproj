@@ -6,6 +6,8 @@
     <Title>StravaSDK</Title>
     <Authors>Tomas Stropus</Authors>
     <Description>Simple C# wrapper for Strava's v3 API</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReleaseNotes>64-bit activity/athlete id_str support; activity tags and visibility on create, update and upload; gear endpoint; OAuth token revocation; configurable API base URL. Form-encoded create/star requests and multipart athlete updates. Fixes starred segments, segment PR effort types, token refresh and retry handling. Breaking: club activities/members/admins removed, Stats renamed to ActivityStats, StarredSegment and WithManagedToken removed.</PackageReleaseNotes>
     <PackageVersion>0.1.0</PackageVersion>
     <FileVersion>1.0.0</FileVersion>
     <TargetFramework>net10.0</TargetFramework>
