@@ -3,14 +3,14 @@
 skinparam sequenceMessageAlign center
 
 participant "Resource service" as Service #EAF4F2
-participant "StravaHttpClient" as Http #EAF4F2
+participant "StravaHttpClient\n(with StravaAuthContext)" as Http #EAF4F2
 participant "ITokenManager" as Tokens #EAF4F2
-participant "Local rate limiters" as Limits #FFF1E9
+participant "Shared local rate limiters" as Limits #FFF1E9
 participant "StravaResilienceHandler" as Retry #EAF4F2
 participant "Strava API" as Strava #FFF1E9
 
 Service -> Http: Typed operation
-Http -> Tokens: Resolve managed token when applicable
+Http -> Tokens: Resolve token for explicit, keyed,\nor default OAuth credentials
 Tokens --> Http: Valid access token
 Http -> Limits: Acquire short-term and daily permits
 alt Local permit unavailable
@@ -28,8 +28,8 @@ else Permits acquired
     Http -> Http: Parse Fault and map status
     Http --> Service: Typed StravaHttpException
   else Success
-    Http -> Http: Deserialize JSON or return stream
-    Http --> Service: Typed result
+    Http -> Http: Deserialize JSON, string, or stream
+    Http --> Service: Typed result (or empty-body guard)
   end
 end
 

@@ -11,7 +11,7 @@
     <PackageProjectUrl>https://emmorts.github.io/StravaSDK/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/emmorts/StravaSDK</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReleaseNotes>64-bit activity/athlete id_str support; activity tags and visibility on create, update and upload; gear endpoint; OAuth token revocation; configurable API base URL. Form-encoded create/star requests and multipart athlete updates. Fixes starred segments, segment PR effort types, token refresh and retry handling. Breaking: club activities/members/admins removed, Stats renamed to ActivityStats, StarredSegment and WithManagedToken removed.</PackageReleaseNotes>
+    <PackageReleaseNotes>Holistic API redesign: standalone StravaClient(accessToken) and StravaClient(StravaClientOptions) constructors; unified services.AddStrava() + IStravaBuilder + Scoped ITokenStore support; immutable WithAccessToken/WithTokenKey derived clients for multi-athlete auto-refresh; concise resource-scoped method names, non-null returns, IReadOnlyList&lt;T&gt;, DateTimeOffset filters, Upload polling helpers, and raw GPX/TCX string exports. See CHANGELOG.md for the full migration guide.</PackageReleaseNotes>
     <PackageVersion>0.1.0</PackageVersion>
     <FileVersion>1.0.0</FileVersion>
     <TargetFramework>net10.0</TargetFramework>

@@ -2,13 +2,14 @@ namespace StravaSDK
 {
     /// <summary>
     /// StravaSDK is an asynchronous .NET client for the Strava v3 API. It provides typed resource
-    /// services, OAuth and token management, dependency-injection registration, retries, rate limiting,
-    /// and tolerant JSON serialization.
+    /// services, standalone and dependency-injection setup, OAuth and token management, retries,
+    /// rate limiting, and tolerant JSON serialization.
     /// </summary>
     internal static class AssemblyDoc { }
 
     /// <summary>
-    /// Contains the aggregated Strava client, resource-service base types, and dependency-injection registration.
+    /// Contains the unified <see cref="StravaClient"/>, <see cref="StravaClientOptions"/>,
+    /// and dependency-injection registration extensions.
     /// </summary>
     internal static class NamespaceDoc { }
 }
@@ -37,21 +38,15 @@ namespace StravaSDK.Athletes.Models
     internal static class NamespaceDoc { }
 }
 
-namespace StravaSDK.Authentication
-{
-    /// <summary>Contains abstractions and implementations for supplying access tokens to Strava services.</summary>
-    internal static class NamespaceDoc { }
-}
-
 namespace StravaSDK.Clients
 {
-    /// <summary>Contains HTTP transport contracts, rate limiting, resilience options, and rate-limit telemetry state.</summary>
+    /// <summary>Contains HTTP transport contracts, rate-limit state, and resilience handlers.</summary>
     internal static class NamespaceDoc { }
 }
 
 namespace StravaSDK.Clients.Exceptions
 {
-    /// <summary>Contains exceptions raised for unsuccessful Strava HTTP responses and local throttling.</summary>
+    /// <summary>Contains exceptions raised for Strava API responses, HTTP errors, and local throttling.</summary>
     internal static class NamespaceDoc { }
 }
 
@@ -70,12 +65,6 @@ namespace StravaSDK.Clubs.Models
 namespace StravaSDK.Common
 {
     /// <summary>Contains shared coordinates, resource states, fault models, and argument-validation helpers.</summary>
-    internal static class NamespaceDoc { }
-}
-
-namespace StravaSDK.Configuration
-{
-    /// <summary>Contains client configuration contracts, OAuth and token options, builders, and resilience extensions.</summary>
     internal static class NamespaceDoc { }
 }
 
@@ -165,7 +154,7 @@ namespace StravaSDK.Subscriptions.Models
 
 namespace StravaSDK.TokenManagement
 {
-    /// <summary>Contains OAuth token storage, automatic refresh, refresh coordination, and managed-client registration.</summary>
+    /// <summary>Contains OAuth token storage, automatic refresh, and refresh coordination.</summary>
     internal static class NamespaceDoc { }
 }
 

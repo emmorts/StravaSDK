@@ -2,48 +2,55 @@
 using StravaSDK.Activities.Models;
 using StravaSDK.Athletes.Models;
 using StravaSDK.Clients;
-using StravaSDK.Configuration;
 
 namespace StravaSDK.Athletes;
 
 /// <summary>
 /// Service for retrieving and updating athlete data.
 /// </summary>
-/// <param name="configuration">The Strava client configuration.</param>
-/// <param name="stravaHttpClient">The HTTP client for making requests to the Strava API.</param>
-public sealed class AthleteService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
-    : StravaService<AthleteService>(configuration, stravaHttpClient), IAthleteService
+/// <param name="httpClient">The HTTP client for making requests to the Strava API.</param>
+public sealed class AthleteService(IStravaHttpClient httpClient) : IAthleteService
 {
+    private readonly IStravaHttpClient _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+
     /// <inheritdoc />
-    public Task<DetailedAthlete?> GetAuthenticatedAthleteAsync(CancellationToken cancellationToken = default)
+    public async Task<DetailedAthlete> GetAuthenticatedAsync(CancellationToken cancellationToken = default)
     {
-        return HttpClient.GetAsync<DetailedAthlete>("athlete", cancellationToken);
+        var athlete = await _httpClient.GetAsync<DetailedAthlete>("athlete", cancellationToken).ConfigureAwait(false);
+        return StravaResponseGuard.Require(athlete, nameof(GetAuthenticatedAsync));
     }
 
     /// <inheritdoc />
-    public Task<Zones?> GetAthleteZonesAsync(CancellationToken cancellationToken = default)
+    public async Task<Zones> GetZonesAsync(CancellationToken cancellationToken = default)
     {
-        return HttpClient.GetAsync<Zones>("athlete/zones", cancellationToken);
+        var zones = await _httpClient.GetAsync<Zones>("athlete/zones", cancellationToken).ConfigureAwait(false);
+        return StravaResponseGuard.Require(zones, nameof(GetZonesAsync));
     }
 
     /// <inheritdoc />
-    public Task<ActivityStats?> GetAthleteStatsAsync(long athleteId, CancellationToken cancellationToken = default)
+    public async Task<ActivityStats> GetStatsAsync(long athleteId, CancellationToken cancellationToken = default)
     {
-        return HttpClient.GetAsync<ActivityStats>($"athletes/{athleteId}/stats", cancellationToken);
+        var stats = await _httpClient.GetAsync<ActivityStats>($"athletes/{athleteId}/stats", cancellationToken).ConfigureAwait(false);
+        return StravaResponseGuard.Require(stats, nameof(GetStatsAsync));
     }
 
     /// <inheritdoc />
-    public async Task<DetailedAthlete?> UpdateAthleteAsync(UpdateableAthlete updateableAthlete, CancellationToken cancellationToken = default)
+    public async Task<DetailedAthlete> UpdateAsync(UpdateableAthlete request, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(updateableAthlete);
-        if (updateableAthlete.Weight is not decimal weight)
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.Weight is not decimal weight)
         {
-            throw new ArgumentException("Weight is required by the Strava API.", nameof(updateableAthlete));
+            throw new ArgumentException("Weight is required by the Strava API.", nameof(request));
         }
 
         using var content = new MultipartFormDataContent();
         content.Add(new StringContent(weight.ToString(CultureInfo.InvariantCulture)), "weight");
 
-        return await HttpClient.PutAsync<DetailedAthlete>("athlete", content, cancellationToken);
+        var updated = await _httpClient.PutAsync<DetailedAthlete>("athlete", content, cancellationToken).ConfigureAwait(false);
+        return StravaResponseGuard.Require(updated, nameof(UpdateAsync));
     }
+
+    /// <inheritdoc />
+    public Task<DetailedAthlete> UpdateWeightAsync(decimal weightKg, CancellationToken cancellationToken = default) =>
+        UpdateAsync(new UpdateableAthlete { Weight = weightKg }, cancellationToken);
 }

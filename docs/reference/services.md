@@ -5,101 +5,103 @@ description: Operations exposed by each StravaSDK resource service and their imp
 
 # Service coverage
 
-All data services are available through `IStravaClient`. Every network operation is asynchronous. Cancellation tokens default to `CancellationToken.None` except where the generated signature says otherwise.
+All data services are available through `IStravaClient`. Every network operation is asynchronous and accepts an optional `CancellationToken` defaulting to `CancellationToken.None`. Single-item endpoints return non-null models (throwing `StravaException` on an unexpected empty body); list endpoints return non-null `IReadOnlyList<T>` (returning an empty list on `204 No Content` or an empty body).
 
-## Activities
+## Activities (`strava.Activities`)
 
 | Method | Operation | Important behavior |
 | --- | --- | --- |
-| `ListActivitiesAsync` | List authenticated athlete activities | `page=1`, `perPage=30`; maximum 200; optional Unix-time filters |
-| `GetAllActivitiesAsync` | Enumerate all activity pages | Stops on null, empty, or short page |
-| `GetActivityAsync` | Get one detailed activity | Optional `includeAllEfforts`; activity read scopes apply |
-| `GetActivityStreamAsync` | Get activity time series | Common-stream and explicit-key overloads |
-| `CreateActivityAsync` | Create a manual activity | Form encoded; requires `activity:write` |
-| `UpdateActivityAsync` | Update an owned activity | JSON body; requires `activity:write` |
-| `GetActivityLapsAsync` | List activity laps | Activity read scopes apply |
-| `GetActivityZonesAsync` | List activity zones | Strava subscriber feature; activity read scopes apply |
-| `GetActivityCommentsAsync` | List comments | Supports page and cursor parameters |
-| `GetActivityKudoersAsync` | List athletes who gave kudos | `page=1`, `perPage=30` |
+| `ListAsync` | List authenticated athlete activities | `page=1`, `perPage=30`; maximum 200; optional `DateTimeOffset?` `before`/`after` filters |
+| `ListAllAsync` | Enumerate all activity pages | Stops on empty or short page; optional `DateTimeOffset?` `before`/`after` filters |
+| `GetAsync` | Get one detailed activity | Optional `includeAllEfforts = null`; activity read scopes apply |
+| `GetStreamsAsync` | Get activity time series | Common-stream and explicit-key overloads |
+| `CreateAsync` | Create a manual activity | Form encoded; requires `activity:write` |
+| `UpdateAsync` | Update an owned activity | JSON body; requires `activity:write` |
+| `GetLapsAsync` | List activity laps | Activity read scopes apply |
+| `GetZonesAsync` | List activity zones | Strava subscriber feature; activity read scopes apply |
+| `GetCommentsAsync` | List comments | Supports page and cursor parameters |
+| `GetKudoersAsync` | List athletes who gave kudos | `page=1`, `perPage=30` |
 
 Only Me activities require `activity:read_all`; Everyone and Followers activities require `activity:read`. Updates to Only Me activities also require `activity:read_all`.
 
-## Athletes
+## Athletes (`strava.Athletes`)
 
 | Method | Operation | Important behavior |
 | --- | --- | --- |
-| `GetAuthenticatedAthleteAsync` | Get the current athlete | Full details require `profile:read_all` |
-| `GetAthleteZonesAsync` | Get heart-rate and power zones | Requires `profile:read_all` |
-| `GetAthleteStatsAsync` | Get athlete activity totals | Returns only Everyone-visible activity totals |
-| `UpdateAthleteAsync` | Update athlete weight | Multipart form; weight is required |
+| `GetAuthenticatedAsync` | Get the current athlete | Full details require `profile:read_all` |
+| `GetZonesAsync` | Get heart-rate and power zones | Requires `profile:read_all` |
+| `GetStatsAsync` | Get athlete activity totals | Returns only Everyone-visible activity totals |
+| `UpdateAsync` | Update athlete via request model | Multipart form; weight is required |
+| `UpdateWeightAsync` | Update athlete weight in kg | Convenience wrapper around `UpdateAsync` |
 
-## Clubs
-
-| Method | Operation | Important behavior |
-| --- | --- | --- |
-| `GetClubAsync` | Get one club | Returns detailed club representation |
-| `GetAthleteClubsAsync` | List current athlete clubs | `page=1`, `perPage=30`; maximum 200 |
-
-## Gear
-
-`GetGearAsync` retrieves detailed equipment by its non-empty string identifier, such as a Strava bike or shoe ID.
-
-## Routes
+## Clubs (`strava.Clubs`)
 
 | Method | Operation | Important behavior |
 | --- | --- | --- |
-| `GetRouteByIdAsync` | Get one route | Private routes require `read_all` |
-| `GetRoutesByAthleteIdAsync` | List an athlete's routes | `page=1`, `perPage=30`; returns an empty array for an empty response |
-| `ExportRouteAsGpxStreamAsync` | Export GPX | Recommended GPX export path |
-| `ExportRouteAsTcxStreamAsync` | Export TCX | Recommended TCX export path |
-| `ExportRouteAsGpxAsync` / `ExportRouteAsTcxAsync` | Export through JSON string deserialization | Prefer the stream overloads for XML responses |
-| `GetRouteStreamsAsync` | Get route geometry | Distance, latitude/longitude, and altitude |
+| `GetAsync` | Get one club | Returns detailed club representation |
+| `ListAsync` | List current athlete clubs | `page=1`, `perPage=30`; maximum 200 |
 
-## Segments
+## Gear (`strava.Gear`)
 
-| Method | Operation | Important behavior |
-| --- | --- | --- |
-| `GetSegmentAsync` | Get one segment | Returns detailed segment representation |
-| `GetSegmentStreamsAsync` | Get segment time series | Only distance, latitude/longitude, and altitude |
-| `ExploreSegmentsAsync` | Find segments in bounds | Four decimal bounds; activity type `running` or `riding`; categories 0–5 |
-| `GetStarredSegmentsAsync` | List current athlete's starred segments | `page=1`, `perPage=30` |
-| `StarSegmentAsync` | Star or unstar a segment | Form encoded; requires `profile:write` |
+`GetAsync` retrieves detailed equipment by its non-empty string identifier, such as a Strava bike or shoe ID.
 
-## Segment efforts
+## Routes (`strava.Routes`)
 
 | Method | Operation | Important behavior |
 | --- | --- | --- |
-| `ListSegmentEffortsAsync` | List efforts for a segment | Optional local start/end dates; `perPage=30`, maximum 200 |
-| `GetSegmentEffortAsync` | Get one effort | Returns detailed effort representation |
-| `GetSegmentEffortStreamsAsync` | Get effort time series | Supports activity stream types |
+| `GetAsync` | Get one route | Private routes require `read_all` |
+| `ListForAthleteAsync` | List an athlete's routes | `page=1`, `perPage=30`; returns `IReadOnlyList<Route>` |
+| `ExportGpxAsync` / `ExportGpxStreamAsync` | Export GPX | Raw XML string or response stream |
+| `ExportTcxAsync` / `ExportTcxStreamAsync` | Export TCX | Raw XML string or response stream |
+| `GetStreamsAsync` | Get route geometry | Distance, latitude/longitude, and altitude |
 
-## Uploads
+## Segments (`strava.Segments`)
 
 | Method | Operation | Important behavior |
 | --- | --- | --- |
-| `CreateUploadAsync` | Upload an activity file | Multipart; requires `activity:write`; stream bodies are not retried |
-| `GetUploadAsync` | Get processing status | Poll until an activity ID or error is present |
+| `GetAsync` | Get one segment | Returns detailed segment representation |
+| `GetStreamsAsync` | Get segment time series | Only distance, latitude/longitude, and altitude |
+| `ExploreAsync` | Find segments in bounds | Four decimal bounds; activity type `running` or `riding`; categories 0–5 |
+| `ListStarredAsync` | List current athlete's starred segments | `page=1`, `perPage=30` |
+| `StarAsync` | Star or unstar a segment | Form encoded; requires `profile:write` |
 
-## OAuth
+## Segment efforts (`strava.SegmentEfforts`)
+
+| Method | Operation | Important behavior |
+| --- | --- | --- |
+| `ListAsync` | List efforts for a segment | Optional local start/end dates; `perPage=30`, maximum 200 |
+| `GetAsync` | Get one effort | Returns detailed effort representation |
+| `GetStreamsAsync` | Get effort time series | Supports activity stream types |
+
+## Uploads (`strava.Uploads`)
+
+| Method | Operation | Important behavior |
+| --- | --- | --- |
+| `CreateAsync` | Upload an activity file | Multipart; requires `activity:write`; stream bodies are not retried |
+| `GetAsync` | Get processing status | Returns current upload status and activity ID or error |
+| `WaitForCompletionAsync` | Poll until complete | Defaults to 2s interval / 60s timeout; throws `StravaException` on upload error |
+| `CreateAndWaitAsync` | Upload and wait for completion | Uploads and polls until `ActivityId` is assigned |
+
+## OAuth (`strava.OAuth`)
 
 | Method | Operation |
 | --- | --- |
-| `GetRequestAccessUri` | Build an authorization URL with scopes and optional state |
-| `GetTokenAsync` | Exchange an authorization code for a token pair |
+| `GetAuthorizationUri` | Build an authorization URL with scopes and optional state |
+| `ExchangeCodeAsync` | Exchange an authorization code for a token pair and optionally store it via `ITokenManager` |
 | `RefreshTokenAsync` | Exchange a refresh token for a new token pair |
 | `RevokeTokenAsync` | Revoke an access or refresh token using HTTP Basic client credentials |
 | `DeauthorizeAsync` | Legacy deauthorization endpoint, supported by Strava until June 1, 2027 |
 
-OAuth methods require an `IOAuth2Configuration`; the static-token-only registration is not sufficient.
+OAuth methods require `ClientId` and `ClientSecret` (and `RedirectUri` for `GetAuthorizationUri`).
 
-## Subscriptions
+## Subscriptions (`strava.Subscriptions`)
 
 | Method | Operation |
 | --- | --- |
-| `CreateSubscriptionAsync` | Create and validate a push subscription; returns its ID |
-| `ListSubscriptionsAsync` | List active push subscriptions |
-| `DeleteSubscriptionAsync` | Delete a subscription by integer ID |
+| `CreateAsync` | Create and validate a push subscription; returns its ID |
+| `ListAsync` | List active push subscriptions |
+| `DeleteAsync` | Delete a subscription by integer ID |
 
-Subscription methods use OAuth application credentials and require explicit cancellation tokens. Your application implements the callback; see [Manage webhooks](../how-to/manage-webhooks.md).
+Subscription methods use OAuth application credentials (`ClientId` and `ClientSecret`). Your application implements the callback; see [Manage webhooks](../how-to/manage-webhooks.md).
 
 For exact signatures, model types, parameters, and validation exceptions, use the [generated API reference](../api/index.md).

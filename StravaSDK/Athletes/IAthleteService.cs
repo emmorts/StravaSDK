@@ -6,21 +6,22 @@ namespace StravaSDK.Athletes;
 /// <summary>
 /// Service for retrieving and updating athlete data.
 /// </summary>
-public interface IAthleteService : IStravaService<AthleteService>
+public interface IAthleteService
 {
     /// <summary>
-    /// Returns the currently authenticated athlete. Tokens with profile:read_all scope will receive a detailed athlete representation; all others will receive a summary representation.
+    /// Returns the currently authenticated athlete.
+    /// Tokens with <c>profile:read_all</c> receive a detailed representation; others receive a summary representation.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>Currently authenticated athlete.</returns>
-    Task<DetailedAthlete?> GetAuthenticatedAthleteAsync(CancellationToken cancellationToken = default);
+    /// <returns>The currently authenticated athlete.</returns>
+    Task<DetailedAthlete> GetAuthenticatedAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Returns the authenticated athlete's heart rate and power zones. Requires profile:read_all scope.
+    /// Returns the authenticated athlete's heart rate and power zones. Requires the <c>profile:read_all</c> scope.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The athlete's heart rate and power zones.</returns>
-    Task<Zones?> GetAthleteZonesAsync(CancellationToken cancellationToken = default);
+    Task<Zones> GetZonesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns the activity stats of an athlete. Only includes activities set to Everyone visibility.
@@ -28,15 +29,23 @@ public interface IAthleteService : IStravaService<AthleteService>
     /// <param name="athleteId">The identifier of the athlete. Must match the authenticated athlete.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The athlete's activity stats.</returns>
-    Task<ActivityStats?> GetAthleteStatsAsync(long athleteId, CancellationToken cancellationToken = default);
+    Task<ActivityStats> GetStatsAsync(long athleteId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Update the currently authenticated athlete. Requires profile:write scope.
+    /// Updates the currently authenticated athlete. Requires the <c>profile:write</c> scope.
     /// </summary>
-    /// <param name="updateableAthlete">The athlete updates. A weight in kilograms is required.</param>
+    /// <param name="request">The athlete updates. Weight in kilograms is required.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The updated athlete representation.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="updateableAthlete"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when <see cref="UpdateableAthlete.Weight"/> is not set.</exception>
-    Task<DetailedAthlete?> UpdateAthleteAsync(UpdateableAthlete updateableAthlete, CancellationToken cancellationToken = default);
+    Task<DetailedAthlete> UpdateAsync(UpdateableAthlete request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Updates the currently authenticated athlete's weight in kilograms. Requires the <c>profile:write</c> scope.
+    /// </summary>
+    /// <param name="weightKg">The athlete's weight in kilograms.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The updated athlete representation.</returns>
+    Task<DetailedAthlete> UpdateWeightAsync(decimal weightKg, CancellationToken cancellationToken = default);
 }

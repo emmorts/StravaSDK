@@ -1,71 +1,74 @@
 ---
 title: Configuration reference
-description: StravaSDK registration modes, option defaults, service lifetimes, and configuration constraints.
+description: StravaSDK standalone constructors, AddStrava DI registration, option defaults, and service lifetimes.
 ---
 
 # Configuration reference
 
-## Registration modes
+## Entry points
 
-| Registration | Automatic refresh | Initial token source | Notes |
-| --- | --- | --- | --- |
-| `AddStravaClientWithToken` | No | `AccessToken` | Simple jobs and tests; no `ITokenManager` |
-| `AddStravaClientWithTokenRefresh` | Yes | Configuration-seeded access/refresh pair | Seeds the store on first request |
-| `AddStravaClient` | Yes | Token stored after OAuth exchange | Does not seed a token during registration |
-| `AddManagedStravaClient` | Yes | Seeded pair or existing store entry | Exposes the complete managed configuration |
-
-Each registration also has overloads that receive an `IServiceProvider`. The token and OAuth registrations accept a final `Action<StravaResilienceOptions>?` for retry settings.
-
-All modes register the ten resource services, `IStravaClient`, and `IStravaHttpClient` as scoped. `ITokenStore` and `TokenRefreshCoordinator` are singletons in managed modes. `ITokenManager` is scoped. `RateLimitState` and the resolved `StravaResilienceOptions` are singletons.
-
-## Common options
-
-| Option | Default | Notes |
-| --- | --- | --- |
-| `ApiBaseUrl` | `https://www.strava.com/api/v3/` | Absolute HTTP(S) URL; normalized with a trailing slash |
-| `RedirectUri` | `null` | Required when constructing an OAuth authorization URL |
-| `RequestsPerFifteenMinutes` | 100 | Local limiter permit count; both rate values are required to enable local limiting |
-| `RequestsPerDay` | 1000 | Local limiter permit count |
-| `ResilienceOptions.MaxRetryAttempts` | 3 | Retries after the initial request |
-| `ResilienceOptions.BaseDelay` | 1 second | Exponential backoff base |
-| `ResilienceOptions.MaxDelay` | 30 seconds | Backoff and `Retry-After` cap |
-| `ResilienceOptions.UseJitter` | `true` | Random 0.5–1.5 backoff multiplier |
-
-OAuth and managed configurations add `ClientId` and `ClientSecret`. Token-capable configurations add `AccessToken`; refresh-capable configurations also use `RefreshToken` and `ExpiresAt` in Unix seconds. `TokenStravaClientConfiguration` calculates `IsExpired` and `IsNearExpiration`, the latter within five minutes.
-
-!!! important "Option mapping in convenience registrations"
-    `AddStravaClient` and `AddStravaClientWithTokenRefresh` map a new managed configuration from their callback objects. They do **not** carry over `ApiBaseUrl` or changes made to `ResilienceOptions` inside those callbacks. Pass the separate resilience callback for retry settings. Use `AddManagedStravaClient` when setting a custom API base URL with managed tokens.
-
-`AddStravaClientWithToken` uses its token configuration directly, so `ApiBaseUrl` and configuration resilience extensions apply there. In all modes, prefer the explicit resilience callback for a consistent configuration style.
-
-## Token store replacement
-
-Managed registrations call `AddStravaTokenManagement()`, which uses `TryAdd` for the coordinator, store, and manager. Register a custom store first:
+### Standalone
 
 ```csharp
-services.AddStravaTokenManagement<DatabaseTokenStore>();
-services.AddManagedStravaClient((options, serviceProvider) =>
+using StravaSDK;
+
+using var strava = new StravaClient(accessToken);
+// or
+using var strava = new StravaClient(new StravaClientOptions
 {
-    options.ClientId = clientId;
-    options.ClientSecret = clientSecret;
+    ClientId = "...",
+    ClientSecret = "...",
+    AccessToken = "...",
+    RefreshToken = "...",
+    ExpiresAt = DateTimeOffset.UtcNow.AddHours(6)
 });
 ```
 
-Without a custom store, `MemoryTokenStore` is used. Tokens are keyed by the configured OAuth client ID in the built-in HTTP client.
+### Dependency injection
 
-## Configuration builder
+All DI scenarios use `services.AddStrava(...)` returning `IStravaBuilder`:
 
-`StravaClientConfigurationBuilder<T>` supports fluent construction outside dependency injection:
+| Overload | Purpose |
+| --- | --- |
+| `AddStrava()` | Registers services with default `StravaClientOptions` |
+| `AddStrava(Action<StravaClientOptions>)` | Configures options inline |
+| `AddStrava(Action<StravaClientOptions, IServiceProvider>)` | Configures options using resolved DI services |
+| `AddStrava(IConfiguration)` | Binds `StravaClientOptions` from a configuration section |
 
-- `WithClientId` and `WithClientSecret` when `T` implements `IOAuth2Configuration`;
-- `WithAccessToken` when `T` implements `ITokenConfiguration`;
-- `WithRedirectUri`, `WithRateLimiter`, `WithRetryPolicy`, and `DisableRetries`;
-- `Build` to return the configured instance.
+`IStravaBuilder` adds:
 
-The builder is not invoked by the dependency-injection registrations. `StravaConfigurationResilienceExtensions` also provides `WithRetryPolicy` and `DisableRetries` directly on `IStravaConfiguration`.
+- `.UseTokenStore<TTokenStore>(ServiceLifetime lifetime = ServiceLifetime.Singleton)` to replace `MemoryTokenStore` (automatically adapting `Scoped` or `Transient` stores via `IServiceScopeFactory`).
+- `.ConfigureHttpClient(Action<HttpClient>)` and `.ConfigureHttpClient(Action<IServiceProvider, HttpClient>)` to customize the named `"StravaSDK"` `HttpClient`.
+
+## Lifetimes
+
+`IStravaClient`, all ten resource services, `IStravaHttpClient`, `IAuthenticationApiClient`, `ITokenManager`, `TokenRefreshCoordinator`, `RateLimitState`, `StravaClientOptions`, and `StravaResilienceOptions` are registered as singletons. `StravaResilienceHandler` is transient. Logging falls back to `NullLoggerFactory` when `AddLogging()` is not registered.
+
+## `StravaClientOptions`
+
+| Option | Default | Notes |
+| --- | --- | --- |
+| `AccessToken` | `null` | Static bearer token or initial seed access token |
+| `RefreshToken` | `null` | Refresh token used to seed automatic refresh |
+| `ExpiresAt` | `null` | UTC `DateTimeOffset` expiration of the initial token (`UnixEpoch` if omitted during seeding) |
+| `ClientId` | `null` | OAuth2 client ID (required for OAuth, automatic refresh, and webhooks) |
+| `ClientSecret` | `null` | OAuth2 client secret |
+| `RedirectUri` | `null` | Required by `OAuth.GetAuthorizationUri` |
+| `DefaultTokenKey` | `null` | Default `ITokenManager` key; falls back to `ClientId` when omitted |
+| `ApiBaseUrl` | `https://www.strava.com/api/v3/` | Absolute HTTP(S) URL; normalized with a trailing slash |
+| `RateLimit.Enabled` | `true` | Enables local fixed-window rate limiting |
+| `RateLimit.RequestsPerFifteenMinutes` | `100` | Local short-term permit count (must be > 0 when enabled) |
+| `RateLimit.RequestsPerDay` | `1000` | Local daily permit count (must be > 0 when enabled) |
+| `Resilience.MaxRetryAttempts` | `3` | Retries after the initial request (`0` disables retries) |
+| `Resilience.BaseDelay` | `1s` | Exponential backoff base |
+| `Resilience.MaxDelay` | `30s` | Backoff and `Retry-After` cap |
+| `Resilience.UseJitter` | `true` | Random 0.5–1.5 backoff multiplier |
+| `HttpClient` | `null` | Optional `HttpClient` for standalone `StravaClient` only |
+| `LoggerFactory` | `null` | Optional `ILoggerFactory` for standalone `StravaClient` only |
+| `TokenStore` | `null` | Optional `ITokenStore` for standalone `StravaClient` only |
 
 ## URL constraints
 
 Relative request paths are appended to `ApiBaseUrl`. Absolute request URLs are accepted only for the configured API host or `www.strava.com`, preventing bearer credentials from being sent to an unexpected host. Invalid base URLs and foreign absolute URLs throw `ArgumentException`.
 
-The generated API reference contains every overload and parameter under `StravaSDK.ServiceCollectionExtensions`, `StravaSDK.TokenManagement.ServiceCollectionExtensions`, and `StravaSDK.Configuration`.
+The generated API reference contains every overload and parameter under `StravaSDK` and `StravaSDK.TokenManagement`.

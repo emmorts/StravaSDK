@@ -10,13 +10,13 @@ description: Request explicit activity pages or enumerate every activity with da
 ## Request one page
 
 ```csharp
-IList<SummaryActivity>? activities = await strava.Activities.ListActivitiesAsync(
+IReadOnlyList<SummaryActivity> activities = await strava.Activities.ListAsync(
     page: 2,
     perPage: 50,
     cancellationToken: cancellationToken);
 ```
 
-`page` starts at 1. `perPage` must be between 1 and 200 and defaults to 30. The service throws `ArgumentOutOfRangeException` for values outside those bounds. A `null` result represents an empty response body; an empty list is a valid page with no items.
+`page` starts at 1. `perPage` must be between 1 and 200 and defaults to 30. The service throws `ArgumentOutOfRangeException` for values outside those bounds. An empty `204 No Content` or empty body returns an empty list.
 
 Use explicit pages when a user interface displays page controls or when your application persists a page cursor. This library does not provide a continuation token for activity pages.
 
@@ -24,28 +24,27 @@ Use explicit pages when a user interface displays page controls or when your app
 
 ```csharp
 await foreach (var activity in strava.Activities
-                   .GetAllActivitiesAsync(perPage: 100)
-                   .WithCancellation(cancellationToken))
+                   .ListAllAsync(perPage: 100, cancellationToken: cancellationToken))
 {
     await ProcessActivityAsync(activity, cancellationToken);
 }
 ```
 
-The sequence starts at page 1 and stops when Strava returns `null`, no items, or fewer than `perPage` items. A full final page causes one additional request that returns the empty page. Processing is lazy: the next page is not requested until the current page has been enumerated.
+The sequence starts at page 1 and stops when Strava returns no items or fewer than `perPage` items. A full final page causes one additional request that returns the empty page. Processing is lazy: the next page is not requested until the current page has been enumerated.
 
 Cancellation stops both enumeration and the in-flight HTTP request. Passing a very large `perPage` reduces request count but increases response size and memory use; choose a value that fits the processing workload and Strava's limits.
 
 ## Filter by time
 
-`before` and `after` are Unix timestamps in seconds:
+`before` and `after` accept `DateTimeOffset?` values:
 
 ```csharp
 var after = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 var before = after.AddMonths(1);
 
-await foreach (var activity in strava.Activities.GetAllActivitiesAsync(
-                   before: before.ToUnixTimeSeconds(),
-                   after: after.ToUnixTimeSeconds(),
+await foreach (var activity in strava.Activities.ListAllAsync(
+                   before: before,
+                   after: after,
                    perPage: 100,
                    cancellationToken: cancellationToken))
 {
@@ -53,14 +52,14 @@ await foreach (var activity in strava.Activities.GetAllActivitiesAsync(
 }
 ```
 
-Convert `DateTimeOffset` explicitly rather than using local-time ticks. Strava applies these filters to activity start times according to its API contract.
+Strava applies these filters to activity start times according to its API contract.
 
 ## Other pagination shapes
 
 Activity comments support the older `page`/`perPage` parameters and the newer `afterCursor`/`pageSize` pair. Prefer the cursor parameters for new code:
 
 ```csharp
-var comments = await strava.Activities.GetActivityCommentsAsync(
+var comments = await strava.Activities.GetCommentsAsync(
     activityId,
     pageSize: 50,
     afterCursor: cursor,

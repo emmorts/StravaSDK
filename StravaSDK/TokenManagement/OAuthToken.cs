@@ -18,10 +18,9 @@ public sealed class OAuthToken
     public required string RefreshToken { get; init; }
 
     /// <summary>
-    /// Gets the time at which the access token expires, as a Unix timestamp in seconds since
-    /// 1 January 1970 UTC.
+    /// Gets the UTC time at which the access token expires.
     /// </summary>
-    public required long ExpiresAt { get; init; }
+    public required DateTimeOffset ExpiresAt { get; init; }
 
     /// <summary>
     /// Gets the token type, typically <c>Bearer</c>.
@@ -31,13 +30,13 @@ public sealed class OAuthToken
     /// <summary>
     /// Gets a value indicating whether the access token has expired, based on the current UTC time.
     /// </summary>
-    public bool IsExpired => DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= ExpiresAt;
+    public bool IsExpired => DateTimeOffset.UtcNow >= ExpiresAt;
 
     /// <summary>
     /// Gets a value indicating whether the access token expires within the next five minutes,
     /// the threshold at which <see cref="TokenManager"/> refreshes it proactively.
     /// </summary>
-    public bool IsNearExpiration => DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeSeconds() >= ExpiresAt;
+    public bool IsNearExpiration => DateTimeOffset.UtcNow.AddMinutes(5) >= ExpiresAt;
 
     /// <summary>
     /// Creates an <see cref="OAuthToken"/> from an authorization-code token response.
@@ -47,11 +46,13 @@ public sealed class OAuthToken
     /// <remarks>The token type is set to <c>Bearer</c>, which is what Strava issues.</remarks>
     public static OAuthToken FromGetTokenResponse(GetTokenResponse response)
     {
+        ArgumentNullException.ThrowIfNull(response);
+
         return new OAuthToken
         {
             AccessToken = response.AccessToken,
             RefreshToken = response.RefreshToken,
-            ExpiresAt = response.ExpiresAt,
+            ExpiresAt = DateTimeOffset.FromUnixTimeSeconds(response.ExpiresAt),
             TokenType = "Bearer"
         };
     }
@@ -66,11 +67,13 @@ public sealed class OAuthToken
     /// </remarks>
     public static OAuthToken FromRefreshTokenResponse(RefreshTokenResponse response)
     {
+        ArgumentNullException.ThrowIfNull(response);
+
         return new OAuthToken
         {
             AccessToken = response.AccessToken,
             RefreshToken = response.RefreshToken,
-            ExpiresAt = response.ExpiresAt,
+            ExpiresAt = DateTimeOffset.FromUnixTimeSeconds(response.ExpiresAt),
             TokenType = response.TokenType
         };
     }
@@ -81,11 +84,10 @@ public sealed class OAuthToken
     /// <param name="accessToken">The access token.</param>
     /// <param name="refreshToken">The refresh token.</param>
     /// <param name="expiresAt">
-    /// The access token expiration time as a Unix timestamp in seconds since 1 January 1970 UTC.
-    /// A value that is not in the future marks the token as expired.
+    /// The access token expiration timestamp. A value that is not in the future marks the token as expired.
     /// </param>
     /// <returns>An <see cref="OAuthToken"/> containing the supplied values and a token type of <c>Bearer</c>.</returns>
-    public static OAuthToken FromConfiguration(string accessToken, string refreshToken, long expiresAt) =>
+    public static OAuthToken FromConfiguration(string accessToken, string refreshToken, DateTimeOffset expiresAt) =>
         new()
         {
             AccessToken = accessToken,

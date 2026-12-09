@@ -5,7 +5,7 @@ description: StravaSDK exception hierarchy, HTTP status mappings, and rate-limit
 
 # Exception reference
 
-`StravaException` is the base for SDK-defined HTTP and token exceptions. OAuth response, subscription, and scope exceptions have separate hierarchies, so catch the specific types your operation can produce.
+`StravaException` is the base for SDK-defined HTTP, token, empty-response, and upload-processing exceptions. OAuth response, subscription, and scope exceptions have separate hierarchies, so catch the specific types your operation can produce.
 
 ## HTTP exceptions
 

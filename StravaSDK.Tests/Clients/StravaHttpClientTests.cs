@@ -5,7 +5,6 @@ using Moq;
 using StravaSDK.Activities.Models;
 using StravaSDK.Clients;
 using StravaSDK.Clients.Exceptions;
-using StravaSDK.Configuration;
 using StravaSDK.TokenManagement;
 
 namespace StravaSDK.Tests.Clients;
@@ -13,63 +12,18 @@ namespace StravaSDK.Tests.Clients;
 [TestFixture]
 public class StravaHttpClientTests
 {
-    private static StravaHttpClient CreateClient(HttpMessageHandler handler)
+    private static StravaHttpClient CreateClient(HttpMessageHandler handler, StravaClientOptions? options = null)
     {
-        var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://www.strava.com/api/v3/") };
-        return new StravaHttpClient(httpClient, NullLogger<StravaHttpClient>.Instance);
-    }
-
-    [Test]
-    public async Task GetAsync_WithManagedConfiguration_SyncsConfigurationFromStore()
-    {
-        const string clientId = "managed-client";
-        var config = new ManagedStravaClientConfiguration
-        {
-            ClientId = clientId,
-            ClientSecret = "secret",
-            AccessToken = "stale-config-access",
-            RefreshToken = "stale-config-refresh",
-            ExpiresAt = 1
-        };
-
-        var tokenStore = new MemoryTokenStore();
-        await tokenStore.StoreTokenAsync(
-            clientId,
-            OAuthToken.FromConfiguration(
-                "store-access",
-                "store-refresh",
-                DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()));
-
-        var tokenManager = new Mock<ITokenManager>();
-        tokenManager.Setup(m => m.GetValidAccessTokenAsync(clientId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync("store-access");
-
-        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            Content = new StringContent("{}", Encoding.UTF8, "application/json")
-        });
-
-        var client = new StravaHttpClient(
-            new HttpClient(handler) { BaseAddress = new Uri("https://www.strava.com/api/v3/") },
-            NullLogger<StravaHttpClient>.Instance,
-            tokenManager.Object,
-            tokenStore,
-            config);
-
-        await client.GetAsync<object>("athlete");
-
-        Assert.That(config.AccessToken, Is.EqualTo("store-access"));
-        Assert.That(config.RefreshToken, Is.EqualTo("store-refresh"));
-        Assert.That(config.ExpiresAt, Is.GreaterThan(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60));
+        var httpClient = new HttpClient(handler);
+        return new StravaHttpClient(httpClient, NullLogger<StravaHttpClient>.Instance, null, null, options);
     }
 
     [Test]
     public async Task GetAsync_WhenAuthorizationHeaderAlreadySet_DoesNotCallTokenManager()
     {
-        const string clientId = "managed-client";
-        var config = new ManagedStravaClientConfiguration
+        var options = new StravaClientOptions
         {
-            ClientId = clientId,
+            ClientId = "managed-client",
             ClientSecret = "secret"
         };
 
@@ -85,7 +39,7 @@ public class StravaHttpClientTests
             };
         });
 
-        var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://www.strava.com/api/v3/") };
+        var httpClient = new HttpClient(handler);
         httpClient.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "pre-set-token");
 
@@ -94,7 +48,7 @@ public class StravaHttpClientTests
             NullLogger<StravaHttpClient>.Instance,
             tokenManager.Object,
             tokenStore.Object,
-            config);
+            options);
 
         await client.GetAsync<object>("athlete");
 
@@ -107,22 +61,22 @@ public class StravaHttpClientTests
     }
 
     [Test]
-    public async Task GetAsync_WithManagedConfiguration_UsesTokenManagerForAuthentication()
+    public async Task GetAsync_WithOAuthOptions_UsesTokenManagerForAuthentication()
     {
         const string clientId = "managed-client";
-        var config = new ManagedStravaClientConfiguration
+        var options = new StravaClientOptions
         {
             ClientId = clientId,
             ClientSecret = "secret",
             AccessToken = "seeded-access",
             RefreshToken = "seeded-refresh",
-            ExpiresAt = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(1)
         };
 
         var tokenStore = new MemoryTokenStore();
         await tokenStore.StoreTokenAsync(
             clientId,
-            OAuthToken.FromConfiguration("managed-access", "managed-refresh", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()));
+            OAuthToken.FromConfiguration("managed-access", "managed-refresh", DateTimeOffset.UtcNow.AddHours(1)));
 
         var tokenManager = new Mock<ITokenManager>();
         tokenManager.Setup(m => m.GetValidAccessTokenAsync(clientId, It.IsAny<CancellationToken>()))
@@ -139,11 +93,11 @@ public class StravaHttpClientTests
         });
 
         var client = new StravaHttpClient(
-            new HttpClient(handler) { BaseAddress = new Uri("https://www.strava.com/api/v3/") },
+            new HttpClient(handler),
             NullLogger<StravaHttpClient>.Instance,
             tokenManager.Object,
             tokenStore,
-            config);
+            options);
 
         await client.GetAsync<object>("athlete");
 
@@ -151,62 +105,6 @@ public class StravaHttpClientTests
         tokenManager.Verify(
             m => m.GetValidAccessTokenAsync(clientId, It.IsAny<CancellationToken>()),
             Times.Once);
-    }
-
-    [Test]
-    public async Task RefreshTokenAsync_WithManagedConfiguration_DelegatesToTokenManager()
-    {
-        const string clientId = "managed-client";
-        var config = new ManagedStravaClientConfiguration
-        {
-            ClientId = clientId,
-            ClientSecret = "secret"
-        };
-
-        var tokenManager = new Mock<ITokenManager>();
-        tokenManager.Setup(m => m.RefreshTokenAsync(clientId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync("refreshed-access");
-
-        var client = new StravaHttpClient(
-            new HttpClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)))
-            {
-                BaseAddress = new Uri("https://www.strava.com/api/v3/")
-            },
-            NullLogger<StravaHttpClient>.Instance,
-            tokenManager.Object,
-            null,
-            config);
-
-        var accessToken = await client.RefreshTokenAsync();
-
-        Assert.That(accessToken, Is.EqualTo("refreshed-access"));
-        tokenManager.Verify(
-            m => m.RefreshTokenAsync(clientId, It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
-
-    [Test]
-    public void RefreshTokenAsync_WithTokenConfigurationWithoutManager_ThrowsInvalidOperationException()
-    {
-        var config = new TokenStravaClientConfiguration
-        {
-            ClientId = "client",
-            ClientSecret = "secret",
-            RefreshToken = "refresh",
-            AccessToken = "access"
-        };
-
-        var client = new StravaHttpClient(
-            new HttpClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)))
-            {
-                BaseAddress = new Uri("https://www.strava.com/api/v3/")
-            },
-            NullLogger<StravaHttpClient>.Instance,
-            null,
-            null,
-            config);
-
-        Assert.ThrowsAsync<InvalidOperationException>(async () => await client.RefreshTokenAsync());
     }
 
     [Test]
@@ -223,7 +121,7 @@ public class StravaHttpClientTests
         var ex = Assert.ThrowsAsync<StravaNotFoundException>(async () =>
             await client.GetAsync<object>("activities/999"));
 
-        Assert.That(ex.Message, Is.EqualTo("Resource not found"));
+        Assert.That(ex!.Message, Is.EqualTo("Resource not found"));
         Assert.That(ex.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
@@ -240,7 +138,7 @@ public class StravaHttpClientTests
         var ex = Assert.ThrowsAsync<StravaRateLimitExceededException>(async () =>
             await client.GetAsync<object>("athlete/activities"));
 
-        Assert.That(ex.IsClientSideThrottled, Is.False);
+        Assert.That(ex!.IsClientSideThrottled, Is.False);
         Assert.That(ex.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
     }
 
@@ -252,15 +150,53 @@ public class StravaHttpClientTests
             Content = new StringContent("{}", Encoding.UTF8, "application/json")
         });
 
-        var client = CreateClient(handler);
-        client.AddRateLimiter(requestsPerFifteenMinutes: 1, requestsPerDay: 100);
+        var options = new StravaClientOptions();
+        options.RateLimit.RequestsPerFifteenMinutes = 1;
+        options.RateLimit.RequestsPerDay = 100;
+
+        var client = CreateClient(handler, options);
 
         await client.GetAsync<object>("athlete/activities");
 
         var ex = Assert.ThrowsAsync<StravaRateLimitExceededException>(async () =>
             await client.GetAsync<object>("athlete/activities"));
 
-        Assert.That(ex.IsClientSideThrottled, Is.True);
+        Assert.That(ex!.IsClientSideThrottled, Is.True);
+    }
+
+    [Test]
+    public async Task GetAsync_WhenRateLimitingDisabled_DoesNotThrottleLocally()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json")
+        });
+
+        var options = new StravaClientOptions();
+        options.RateLimit.Enabled = false;
+        options.RateLimit.RequestsPerFifteenMinutes = 0;
+
+        var client = CreateClient(handler, options);
+
+        await client.GetAsync<object>("athlete/activities");
+        await client.GetAsync<object>("athlete/activities");
+        Assert.Pass();
+    }
+
+    [Test]
+    public async Task GetStringAsync_ReturnsRawBodyWithoutJsonDeserialization()
+    {
+        const string gpxXml = "<?xml version=\"1.0\"?><gpx><trk /></gpx>";
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(gpxXml, Encoding.UTF8, "application/gpx+xml")
+        });
+
+        var client = CreateClient(handler);
+
+        var result = await client.GetStringAsync("routes/123/export_gpx");
+
+        Assert.That(result, Is.EqualTo(gpxXml));
     }
 
     [Test]
@@ -303,7 +239,7 @@ public class StravaHttpClientTests
     }
 
     [Test]
-    public async Task DisposeAsync_DoesNotDisposeFactoryManagedHttpClient()
+    public async Task DisposeAsync_DoesNotDisposeCallerSuppliedHttpClient()
     {
         var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
@@ -319,57 +255,43 @@ public class StravaHttpClientTests
     }
 
     [Test]
-    public async Task Factory_WiresRateLimiterFromConfiguration()
+    public async Task WithAuthContext_ExplicitTokenAndTokenKey_DoNotMutateParentOrSharedDefaults()
     {
-        var config = new TokenStravaClientConfiguration
-        {
-            RequestsPerFifteenMinutes = 2,
-            RequestsPerDay = 100
-        };
-
-        var client = StravaHttpClientFactory.Create(
-            new HttpClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent("{}", Encoding.UTF8, "application/json")
-            })),
-            NullLogger<StravaHttpClient>.Instance,
-            null,
-            null,
-            config);
-
-        await client.GetAsync<object>("athlete/activities");
-        await client.GetAsync<object>("athlete/activities");
-
-        Assert.ThrowsAsync<StravaRateLimitExceededException>(async () =>
-            await client.GetAsync<object>("athlete/activities"));
-    }
-
-    [Test]
-    public async Task SetAccessToken_AppliesPerRequestWithoutMutatingSharedDefaults()
-    {
-        string? requestToken = null;
+        var tokensSent = new List<string?>();
         var httpClient = new HttpClient(new StubHandler(request =>
         {
-            requestToken = request.Headers.Authorization?.Parameter;
+            tokensSent.Add(request.Headers.Authorization?.Parameter);
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent("{}", Encoding.UTF8, "application/json")
             };
         }));
-        var client = new StravaHttpClient(httpClient, NullLogger<StravaHttpClient>.Instance);
 
-        client.SetAccessToken("explicit-token");
-        await client.GetAsync<object>("athlete");
+        var tokenManager = new Mock<ITokenManager>();
+        tokenManager.Setup(m => m.GetValidAccessTokenAsync("athlete:2", It.IsAny<CancellationToken>()))
+            .ReturnsAsync("keyed-token");
 
-        Assert.That(requestToken, Is.EqualTo("explicit-token"));
+        var options = new StravaClientOptions { AccessToken = "parent-token" };
+        var parent = new StravaHttpClient(httpClient, NullLogger<StravaHttpClient>.Instance, tokenManager.Object, null, options);
+        var explicitChild = parent.WithAuthContext(new StravaAuthContext(ExplicitAccessToken: "explicit-token"));
+        var keyedChild = parent.WithAuthContext(new StravaAuthContext(TokenKey: "athlete:2"));
+
+        await explicitChild.GetAsync<object>("athlete");
+        await keyedChild.GetAsync<object>("athlete");
+        await parent.GetAsync<object>("athlete");
+
+        Assert.That(tokensSent, Is.EqualTo(new[] { "explicit-token", "keyed-token", "parent-token" }));
         Assert.That(httpClient.DefaultRequestHeaders.Authorization, Is.Null);
+
+        await explicitChild.DisposeAsync();
+        await parent.GetAsync<object>("athlete");
     }
 
     [Test]
-    public async Task GetAsync_WithManagedConfiguration_ConsultsTokenManagerOnEveryRequest()
+    public async Task GetAsync_WithOAuthOptions_ConsultsTokenManagerOnEveryRequest()
     {
         const string clientId = "managed-client";
-        var config = new ManagedStravaClientConfiguration
+        var options = new StravaClientOptions
         {
             ClientId = clientId,
             ClientSecret = "secret"
@@ -395,7 +317,7 @@ public class StravaHttpClientTests
             NullLogger<StravaHttpClient>.Instance,
             tokenManager.Object,
             null,
-            config);
+            options);
 
         await client.GetAsync<object>("athlete");
         await client.GetAsync<object>("athlete");
@@ -432,7 +354,7 @@ public class StravaHttpClientTests
     [Test]
     public async Task GetAsync_WithCustomApiBaseUrl_UsesConfiguredBase()
     {
-        var config = new TokenStravaClientConfiguration
+        var options = new StravaClientOptions
         {
             AccessToken = "token",
             ApiBaseUrl = "https://api-v3.strava.com"
@@ -448,11 +370,7 @@ public class StravaHttpClientTests
             };
         });
 
-        var client = new StravaHttpClient(
-            new HttpClient(handler),
-            NullLogger<StravaHttpClient>.Instance,
-            null,
-            config);
+        var client = CreateClient(handler, options);
 
         await client.GetAsync<object>("athlete");
 

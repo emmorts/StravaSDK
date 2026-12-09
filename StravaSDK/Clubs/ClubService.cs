@@ -1,30 +1,29 @@
 using StravaSDK.Clients;
 using StravaSDK.Clubs.Models;
 using StravaSDK.Common;
-using StravaSDK.Configuration;
 
 namespace StravaSDK.Clubs;
 
 /// <summary>
-/// Service for managing clubs.
+/// Service for retrieving Strava clubs.
 /// </summary>
-/// <param name="configuration">The Strava client configuration.</param>
-/// <param name="stravaHttpClient">The HTTP client for making requests to the Strava API.</param>
-public sealed class ClubService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
-    : StravaService<ClubService>(configuration, stravaHttpClient), IClubService
+/// <param name="httpClient">The HTTP client for making requests to the Strava API.</param>
+public sealed class ClubService(IStravaHttpClient httpClient) : IClubService
 {
+    private readonly IStravaHttpClient _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+
     /// <inheritdoc />
-    public Task<DetailedClub?> GetClubAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<DetailedClub> GetAsync(long id, CancellationToken cancellationToken = default)
     {
-        return HttpClient.GetAsync<DetailedClub>($"clubs/{id}", cancellationToken);
+        var club = await _httpClient.GetAsync<DetailedClub>($"clubs/{id}", cancellationToken).ConfigureAwait(false);
+        return StravaResponseGuard.Require(club, nameof(GetAsync));
     }
 
     /// <inheritdoc />
-    public async Task<IList<SummaryClub>?> GetAthleteClubsAsync(int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SummaryClub>> ListAsync(int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidatePaginationParameters(page, perPage);
         var url = $"athlete/clubs?page={page}&per_page={perPage}";
-        var result = await HttpClient.GetAsync<List<SummaryClub>>(url, cancellationToken);
-        return result;
+        return await _httpClient.GetAsync<List<SummaryClub>>(url, cancellationToken).ConfigureAwait(false) ?? [];
     }
 }

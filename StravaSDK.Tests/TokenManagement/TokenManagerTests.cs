@@ -24,12 +24,12 @@ public class TokenManagerTests
     private static OAuthToken CreateToken(
         string accessToken = "access",
         string refreshToken = "refresh",
-        long? expiresAt = null) =>
+        DateTimeOffset? expiresAt = null) =>
         new()
         {
             AccessToken = accessToken,
             RefreshToken = refreshToken,
-            ExpiresAt = expiresAt ?? DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
+            ExpiresAt = expiresAt ?? DateTimeOffset.UtcNow.AddHours(1),
             TokenType = "Bearer"
         };
 
@@ -58,12 +58,12 @@ public class TokenManagerTests
     public async Task GetValidAccessTokenAsync_WhenTokenIsNearExpiration_RefreshesAndStoresNewToken()
     {
         const string clientId = "test-client";
-        var nearExpiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddMinutes(2).ToUnixTimeSeconds());
+        var nearExpiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddMinutes(2));
         var refreshResponse = new RefreshTokenResponse
         {
             AccessToken = "new-access",
             RefreshToken = "new-refresh",
-            ExpiresAt = (int)DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
             TokenType = "Bearer",
             Scope = "read"
         };
@@ -93,7 +93,7 @@ public class TokenManagerTests
     public async Task GetValidAccessTokenAsync_WhenRefreshTokenIsInvalid_WrapsInTokenRefreshException()
     {
         const string clientId = "test-client";
-        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeSeconds());
+        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1));
 
         var tokenStore = new Mock<ITokenStore>();
         tokenStore.Setup(s => s.GetTokenAsync(clientId, It.IsAny<CancellationToken>()))
@@ -128,7 +128,7 @@ public class TokenManagerTests
     public async Task GetValidAccessTokenAsync_WhenTerminalFailure_RemovesTokenFromStore()
     {
         const string clientId = "test-client";
-        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeSeconds());
+        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1));
 
         var tokenStore = new Mock<ITokenStore>();
         tokenStore.Setup(s => s.GetTokenAsync(clientId, It.IsAny<CancellationToken>()))
@@ -154,7 +154,7 @@ public class TokenManagerTests
     public async Task GetValidAccessTokenAsync_WhenTerminalFailureIsCached_FailsFastWithoutCallingOAuth()
     {
         const string clientId = "test-client";
-        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeSeconds());
+        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1));
         var coordinator = new TokenRefreshCoordinator();
 
         var tokenStore = new Mock<ITokenStore>();
@@ -189,13 +189,13 @@ public class TokenManagerTests
     public async Task GetValidAccessTokenAsync_WhenConcurrentRequests_OnlyRefreshesOnce()
     {
         const string clientId = "test-client";
-        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeSeconds());
+        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1));
         var refreshGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var refreshResponse = new RefreshTokenResponse
         {
             AccessToken = "new-access",
             RefreshToken = "new-refresh",
-            ExpiresAt = (int)DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
             TokenType = "Bearer",
             Scope = "read"
         };
@@ -232,7 +232,7 @@ public class TokenManagerTests
     public async Task GetValidAccessTokenAsync_WhenConcurrentRequests_PropagatesSameException()
     {
         const string clientId = "test-client";
-        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeSeconds());
+        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1));
         var refreshGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var tokenStore = new Mock<ITokenStore>();
@@ -272,7 +272,7 @@ public class TokenManagerTests
         {
             AccessToken = "forced-access",
             RefreshToken = "forced-refresh",
-            ExpiresAt = (int)DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds(),
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds(),
             TokenType = "Bearer",
             Scope = "read"
         };
@@ -299,7 +299,7 @@ public class TokenManagerTests
     public async Task StoreTokenAsync_ClearsCachedTerminalFailure()
     {
         const string clientId = "test-client";
-        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeSeconds());
+        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1));
         var coordinator = new TokenRefreshCoordinator();
 
         var tokenStore = new Mock<ITokenStore>();
@@ -326,7 +326,7 @@ public class TokenManagerTests
             {
                 AccessToken = "refreshed",
                 RefreshToken = "refreshed-refresh",
-                ExpiresAt = (int)DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
+                ExpiresAt = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
                 TokenType = "Bearer",
                 Scope = "read"
             });
@@ -340,13 +340,13 @@ public class TokenManagerTests
     public async Task RefreshTokenAsync_WhenConcurrentWithGetValid_UsesSeparateCoalesceAndRefreshesIndependently()
     {
         const string clientId = "test-client";
-        var nearExpiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddMinutes(2).ToUnixTimeSeconds());
+        var nearExpiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddMinutes(2));
         var refreshGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var refreshResponse = new RefreshTokenResponse
         {
             AccessToken = "new-access",
             RefreshToken = "new-refresh",
-            ExpiresAt = (int)DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
             TokenType = "Bearer",
             Scope = "read"
         };
@@ -387,17 +387,17 @@ public class TokenManagerTests
         var expiredToken = CreateToken(
             accessToken: "old-access",
             refreshToken: "old-refresh",
-            expiresAt: DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeSeconds());
+            expiresAt: DateTimeOffset.UtcNow.AddHours(-1));
         var reauthorizedToken = CreateToken(
             accessToken: "reauthorized-access",
             refreshToken: "reauthorized-refresh",
-            expiresAt: DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds());
+            expiresAt: DateTimeOffset.UtcNow.AddHours(2));
         var refreshGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var refreshResponse = new RefreshTokenResponse
         {
             AccessToken = "stale-refresh-access",
             RefreshToken = "stale-refresh-token",
-            ExpiresAt = (int)DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
             TokenType = "Bearer",
             Scope = "read"
         };

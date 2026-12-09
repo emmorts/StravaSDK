@@ -6,9 +6,8 @@ namespace StravaSDK.Subscriptions;
 /// Service for managing Strava push (webhook) subscriptions for an API application.
 /// </summary>
 /// <remarks>
-/// Operations require the application's OAuth2 client credentials, so the configured
-/// <see cref="StravaSDK.Configuration.IStravaConfiguration"/> must implement
-/// <see cref="StravaSDK.Configuration.IOAuth2Configuration"/>.
+/// Operations require <see cref="StravaClientOptions.ClientId"/> and <see cref="StravaClientOptions.ClientSecret"/>
+/// to be configured.
 /// </remarks>
 public interface ISubscriptionService
 {
@@ -19,19 +18,19 @@ public interface ISubscriptionService
     /// <param name="verifyToken">A client-chosen string included in the validation request Strava makes to <paramref name="callbackUrl"/>.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The identifier of the newly created subscription.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="callbackUrl"/> or <paramref name="verifyToken"/> is null or empty.</exception>
-    /// <exception cref="InvalidOperationException">Thrown when the configuration does not implement <see cref="StravaSDK.Configuration.IOAuth2Configuration"/>.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="callbackUrl"/> or <paramref name="verifyToken"/> is <see langword="null"/> or empty.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when OAuth client credentials are not configured.</exception>
     /// <exception cref="StravaSDK.Subscriptions.Exceptions.SubscriptionException">Thrown when Strava returns no subscription in its response.</exception>
-    Task<int> CreateSubscriptionAsync(string callbackUrl, string verifyToken, CancellationToken cancellationToken);
+    Task<int> CreateAsync(string callbackUrl, string verifyToken, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets all active push subscriptions for the application.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The active subscriptions.</returns>
-    /// <exception cref="InvalidOperationException">Thrown when the configuration does not implement <see cref="StravaSDK.Configuration.IOAuth2Configuration"/>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when OAuth client credentials are not configured.</exception>
     /// <exception cref="StravaSDK.Subscriptions.Exceptions.SubscriptionException">Thrown when Strava returns no subscription list in its response.</exception>
-    Task<IEnumerable<Subscription>> ListSubscriptionsAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<Subscription>> ListAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes the specified push subscription.
@@ -39,6 +38,6 @@ public interface ISubscriptionService
     /// <param name="id">The identifier of the push subscription to delete.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when Strava has deleted the subscription.</returns>
-    /// <exception cref="InvalidOperationException">Thrown when the configuration does not implement <see cref="StravaSDK.Configuration.IOAuth2Configuration"/>.</exception>
-    Task DeleteSubscriptionAsync(int id, CancellationToken cancellationToken);
+    /// <exception cref="InvalidOperationException">Thrown when OAuth client credentials are not configured.</exception>
+    Task DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

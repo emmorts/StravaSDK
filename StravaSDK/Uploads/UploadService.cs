@@ -1,6 +1,6 @@
-using System.Text;
 using StravaSDK.Clients;
-using StravaSDK.Configuration;
+using StravaSDK.Clients.Exceptions;
+using StravaSDK.Common;
 using StravaSDK.Uploads.Models;
 
 namespace StravaSDK.Uploads;
@@ -8,68 +8,77 @@ namespace StravaSDK.Uploads;
 /// <summary>
 /// Service for managing file uploads to Strava.
 /// </summary>
-public sealed class UploadService : StravaService<UploadService>, IUploadService
+public sealed class UploadService : IUploadService
 {
+    private static readonly TimeSpan DefaultPollInterval = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(60);
+
+    private readonly IStravaHttpClient _httpClient;
+    private readonly TimeProvider _timeProvider;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="UploadService"/> class.
     /// </summary>
-    /// <param name="configuration">The Strava client configuration.</param>
-    /// <param name="stravaHttpClient">The HTTP client for making requests to the Strava API.</param>
-    public UploadService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient) 
-        : base(configuration, stravaHttpClient)
+    /// <param name="httpClient">The HTTP client for making requests to the Strava API.</param>
+    public UploadService(IStravaHttpClient httpClient)
+        : this(httpClient, TimeProvider.System)
     {
     }
 
-    /// <inheritdoc />
-    public async Task<Upload?> CreateUploadAsync(CreateUploadRequest createUploadRequest, CancellationToken cancellationToken = default)
+    internal UploadService(IStravaHttpClient httpClient, TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(createUploadRequest);
-        ArgumentNullException.ThrowIfNull(createUploadRequest.File);
-        ArgumentException.ThrowIfNullOrWhiteSpace(createUploadRequest.FileName);
+        _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+    }
+
+    /// <inheritdoc />
+    public async Task<Upload> CreateAsync(CreateUploadRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.File);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.FileName);
 
         using var content = new MultipartFormDataContent();
-        
-        // Add the file
-        var fileContent = new StreamContent(createUploadRequest.File);
-        content.Add(fileContent, "file", createUploadRequest.FileName);
 
-        // Add optional parameters
-        if (!string.IsNullOrWhiteSpace(createUploadRequest.Name))
+        var fileContent = new StreamContent(request.File);
+        content.Add(fileContent, "file", request.FileName);
+
+        if (!string.IsNullOrWhiteSpace(request.Name))
         {
-            content.Add(new StringContent(createUploadRequest.Name), "name");
+            content.Add(new StringContent(request.Name), "name");
         }
 
-        if (!string.IsNullOrWhiteSpace(createUploadRequest.Description))
+        if (!string.IsNullOrWhiteSpace(request.Description))
         {
-            content.Add(new StringContent(createUploadRequest.Description), "description");
+            content.Add(new StringContent(request.Description), "description");
         }
 
-        if (createUploadRequest.Trainer.HasValue)
+        if (request.Trainer.HasValue)
         {
-            content.Add(new StringContent(createUploadRequest.Trainer.Value ? "1" : "0"), "trainer");
+            content.Add(new StringContent(request.Trainer.Value ? "1" : "0"), "trainer");
         }
 
-        if (createUploadRequest.Commute.HasValue)
+        if (request.Commute.HasValue)
         {
-            content.Add(new StringContent(createUploadRequest.Commute.Value ? "1" : "0"), "commute");
+            content.Add(new StringContent(request.Commute.Value ? "1" : "0"), "commute");
         }
 
-        if (!string.IsNullOrWhiteSpace(createUploadRequest.Visibility))
+        if (!string.IsNullOrWhiteSpace(request.Visibility))
         {
-            content.Add(new StringContent(createUploadRequest.Visibility), "visibility");
+            content.Add(new StringContent(request.Visibility), "visibility");
         }
 
-        if (createUploadRequest.Tags is not null)
+        if (request.Tags is not null)
         {
-            foreach (var tag in createUploadRequest.Tags.EnumerateSet())
+            foreach (var tag in request.Tags.EnumerateSet())
             {
                 content.Add(new StringContent(tag.Value ? "true" : "false"), $"tags[{tag.Key}]");
             }
         }
 
-        if (createUploadRequest.DataType.HasValue)
+        if (request.DataType.HasValue)
         {
-            var dataType = createUploadRequest.DataType.Value switch
+            var dataType = request.DataType.Value switch
             {
                 DataType.Fit => "fit",
                 DataType.FitGz => "fit.gz",
@@ -78,31 +87,113 @@ public sealed class UploadService : StravaService<UploadService>, IUploadService
                 DataType.Gpx => "gpx",
                 DataType.GpxGz => "gpx.gz",
                 DataType.Json => "json",
-                _ => throw new ArgumentOutOfRangeException(nameof(createUploadRequest.DataType))
+                _ => throw new ArgumentOutOfRangeException(nameof(request.DataType))
             };
             content.Add(new StringContent(dataType), "data_type");
         }
 
-        if (!string.IsNullOrWhiteSpace(createUploadRequest.SportType))
+        if (!string.IsNullOrWhiteSpace(request.SportType))
         {
-            content.Add(new StringContent(createUploadRequest.SportType), "sport_type");
+            content.Add(new StringContent(request.SportType), "sport_type");
         }
-        else if (!string.IsNullOrWhiteSpace(createUploadRequest.ActivityType))
+        else if (!string.IsNullOrWhiteSpace(request.ActivityType))
         {
-            content.Add(new StringContent(createUploadRequest.ActivityType), "activity_type");
-        }
-
-        if (!string.IsNullOrWhiteSpace(createUploadRequest.ExternalId))
-        {
-            content.Add(new StringContent(createUploadRequest.ExternalId), "external_id");
+            content.Add(new StringContent(request.ActivityType), "activity_type");
         }
 
-        return await HttpClient.PostAsync<Upload>("uploads", content, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(request.ExternalId))
+        {
+            content.Add(new StringContent(request.ExternalId), "external_id");
+        }
+
+        var upload = await _httpClient.PostAsync<Upload>("uploads", content, cancellationToken).ConfigureAwait(false);
+        return StravaResponseGuard.Require(upload, nameof(CreateAsync));
     }
 
     /// <inheritdoc />
-    public Task<Upload?> GetUploadAsync(long uploadId, CancellationToken cancellationToken = default)
+    public async Task<Upload> GetAsync(long uploadId, CancellationToken cancellationToken = default)
     {
-        return HttpClient.GetAsync<Upload>($"uploads/{uploadId}", cancellationToken);
+        ValidationHelper.ValidateGreaterThanZero(uploadId, nameof(uploadId));
+        var upload = await _httpClient.GetAsync<Upload>($"uploads/{uploadId}", cancellationToken).ConfigureAwait(false);
+        return StravaResponseGuard.Require(upload, nameof(GetAsync));
+    }
+
+    /// <inheritdoc />
+    public Task<Upload> WaitForCompletionAsync(
+        long uploadId,
+        TimeSpan? pollInterval = null,
+        TimeSpan? timeout = null,
+        CancellationToken cancellationToken = default)
+    {
+        ValidationHelper.ValidateGreaterThanZero(uploadId, nameof(uploadId));
+        var (effectiveInterval, effectiveTimeout) = ValidatePollingWindow(pollInterval, timeout);
+        return PollUntilCompleteAsync(uploadId, initialUpload: null, effectiveInterval, effectiveTimeout, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<Upload> CreateAndWaitAsync(
+        CreateUploadRequest request,
+        TimeSpan? pollInterval = null,
+        TimeSpan? timeout = null,
+        CancellationToken cancellationToken = default)
+    {
+        var (effectiveInterval, effectiveTimeout) = ValidatePollingWindow(pollInterval, timeout);
+        var upload = await CreateAsync(request, cancellationToken).ConfigureAwait(false);
+        return await PollUntilCompleteAsync(upload.Id, upload, effectiveInterval, effectiveTimeout, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<Upload> PollUntilCompleteAsync(
+        long uploadId,
+        Upload? initialUpload,
+        TimeSpan pollInterval,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        var deadline = _timeProvider.GetUtcNow() + timeout;
+        var current = initialUpload;
+
+        while (true)
+        {
+            current ??= await GetAsync(uploadId, cancellationToken).ConfigureAwait(false);
+
+            if (!string.IsNullOrWhiteSpace(current.Error))
+            {
+                throw new StravaException($"Strava failed to process upload {uploadId}: {current.Error}");
+            }
+
+            if (current.ActivityId.HasValue)
+            {
+                return current;
+            }
+
+            var remaining = deadline - _timeProvider.GetUtcNow();
+            if (remaining <= TimeSpan.Zero)
+            {
+                throw new TimeoutException($"Upload {uploadId} did not finish processing within {timeout}.");
+            }
+
+            var delay = pollInterval < remaining ? pollInterval : remaining;
+            await Task.Delay(delay, _timeProvider, cancellationToken).ConfigureAwait(false);
+            current = null;
+        }
+    }
+
+    private static (TimeSpan PollInterval, TimeSpan Timeout) ValidatePollingWindow(TimeSpan? pollInterval, TimeSpan? timeout)
+    {
+        var effectiveInterval = pollInterval ?? DefaultPollInterval;
+        var effectiveTimeout = timeout ?? DefaultTimeout;
+
+        if (effectiveInterval <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(pollInterval), pollInterval, "Poll interval must be positive.");
+        }
+
+        if (effectiveTimeout <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(timeout), timeout, "Timeout must be positive.");
+        }
+
+        return (effectiveInterval, effectiveTimeout);
     }
 }

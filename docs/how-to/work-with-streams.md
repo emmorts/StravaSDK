@@ -10,7 +10,7 @@ Streams contain time-series samples for an activity, segment, segment effort, or
 ## Request common activity streams
 
 ```csharp
-ActivityStreams? streams = await strava.Activities.GetActivityStreamAsync(
+ActivityStreams streams = await strava.Activities.GetStreamsAsync(
     activityId,
     cancellationToken);
 ```
@@ -20,12 +20,12 @@ This overload requests time, distance, latitude/longitude, altitude, heart rate,
 ## Select streams explicitly
 
 ```csharp
-ActivityStreams? streams = await strava.Activities.GetActivityStreamAsync(
+ActivityStreams streams = await strava.Activities.GetStreamsAsync(
     activityId,
-    new[] { StreamType.Time, StreamType.Distance, StreamType.Heartrate },
+    [StreamType.Time, StreamType.Distance, StreamType.Heartrate],
     cancellationToken);
 
-if (streams?.Time?.Data is { } times && streams.Distance?.Data is { } distances)
+if (streams.Time?.Data is { } times && streams.Distance?.Data is { } distances)
 {
     foreach (var (elapsedSeconds, distanceMetres) in times.Zip(distances))
     {
@@ -57,7 +57,7 @@ Common numeric units are seconds for time, metres for distance and altitude, met
 using StravaSDK.Common;
 using StravaSDK.Extensions;
 
-if (streams?.LatLng is { } coordinatesStream)
+if (streams.LatLng is { } coordinatesStream)
 {
     IReadOnlyList<Coordinates> coordinates = coordinatesStream.GetAsCoordinates();
     foreach (Coordinates point in coordinates)

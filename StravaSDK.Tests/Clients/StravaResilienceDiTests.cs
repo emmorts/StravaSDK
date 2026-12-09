@@ -1,8 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using StravaSDK;
 using StravaSDK.Clients;
-using StravaSDK.Configuration;
 
 namespace StravaSDK.Tests.Clients;
 
@@ -10,103 +7,63 @@ namespace StravaSDK.Tests.Clients;
 public class StravaResilienceDiTests
 {
     [Test]
-    public void AddStravaClientWithToken_RegistersResilienceServices()
+    public void AddStrava_RegistersResilienceServicesWithoutAddLogging()
     {
         var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddStravaClientWithToken(config =>
+        services.AddStrava(options =>
         {
-            config.AccessToken = "test-token";
-            config.RequestsPerFifteenMinutes = 100;
-            config.RequestsPerDay = 1000;
+            options.AccessToken = "test-token";
+            options.RateLimit.RequestsPerFifteenMinutes = 100;
+            options.RateLimit.RequestsPerDay = 1000;
         });
 
-        var provider = services.BuildServiceProvider();
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateScopes = true,
+            ValidateOnBuild = true
+        });
 
         Assert.That(provider.GetService<RateLimitState>(), Is.Not.Null);
         Assert.That(provider.GetService<StravaResilienceHandler>(), Is.Not.Null);
-
-        using var scope = provider.CreateScope();
-        Assert.That(scope.ServiceProvider.GetService<IStravaHttpClient>(), Is.Not.Null);
+        Assert.That(provider.GetService<IStravaHttpClient>(), Is.Not.Null);
+        Assert.That(provider.GetService<IStravaClient>(), Is.Not.Null);
     }
 
     [Test]
-    public void AddStravaClient_RegistersResilienceServices()
+    public void AddStrava_ConfiguresResilienceOptions()
     {
         var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddStravaClient(config =>
+        services.AddStrava(options =>
         {
-            config.ClientId = "test-client";
-            config.ClientSecret = "test-secret";
+            options.AccessToken = "test-token";
+            options.Resilience.MaxRetryAttempts = 5;
+            options.Resilience.BaseDelay = TimeSpan.FromSeconds(2);
+            options.Resilience.MaxDelay = TimeSpan.FromSeconds(60);
+            options.Resilience.UseJitter = false;
         });
 
-        var provider = services.BuildServiceProvider();
-
-        Assert.That(provider.GetService<RateLimitState>(), Is.Not.Null);
-        Assert.That(provider.GetService<StravaResilienceHandler>(), Is.Not.Null);
-
-        using var scope = provider.CreateScope();
-        Assert.That(scope.ServiceProvider.GetService<IStravaHttpClient>(), Is.Not.Null);
-    }
-
-    [Test]
-    public void AddStravaClientWithToken_WithRetryPolicy_ConfiguresResilienceOptions()
-    {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddStravaClientWithToken(config =>
-        {
-            config.AccessToken = "test-token";
-            config.WithRetryPolicy(maxRetryAttempts: 5, baseDelay: TimeSpan.FromSeconds(2), maxDelay: TimeSpan.FromSeconds(60));
-        });
-
-        var provider = services.BuildServiceProvider();
+        using var provider = services.BuildServiceProvider();
         var options = provider.GetRequiredService<StravaResilienceOptions>();
 
         Assert.That(options.MaxRetryAttempts, Is.EqualTo(5));
         Assert.That(options.BaseDelay, Is.EqualTo(TimeSpan.FromSeconds(2)));
         Assert.That(options.MaxDelay, Is.EqualTo(TimeSpan.FromSeconds(60)));
-        Assert.That(options.UseJitter, Is.True);
+        Assert.That(options.UseJitter, Is.False);
     }
 
     [Test]
-    public void AddStravaClientWithToken_DisableRetries_ConfiguresResilienceOptions()
+    public void AddStrava_DisableRetries_ConfiguresZeroAttempts()
     {
         var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddStravaClientWithToken(config =>
+        services.AddStrava(options =>
         {
-            config.AccessToken = "test-token";
-            config.DisableRetries();
+            options.AccessToken = "test-token";
+            options.Resilience.MaxRetryAttempts = 0;
         });
 
-        var provider = services.BuildServiceProvider();
+        using var provider = services.BuildServiceProvider();
         var options = provider.GetRequiredService<StravaResilienceOptions>();
 
         Assert.That(options.MaxRetryAttempts, Is.EqualTo(0));
-    }
-
-    [Test]
-    public void AddStravaClientWithToken_WithRetryPolicyAction_ConfiguresResilienceOptions()
-    {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddStravaClientWithToken(
-            (config, _) =>
-            {
-                config.AccessToken = "test-token";
-            },
-            resilience =>
-            {
-                resilience.MaxRetryAttempts = 7;
-                resilience.BaseDelay = TimeSpan.FromSeconds(3);
-            });
-
-        var provider = services.BuildServiceProvider();
-        var options = provider.GetRequiredService<StravaResilienceOptions>();
-
-        Assert.That(options.MaxRetryAttempts, Is.EqualTo(7));
-        Assert.That(options.BaseDelay, Is.EqualTo(TimeSpan.FromSeconds(3)));
     }
 }

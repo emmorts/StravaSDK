@@ -11,7 +11,7 @@ These guides assume StravaSDK is installed and focus on one task at a time.
 
 - [Authenticate with OAuth](authenticate-with-oauth.md): request scopes, exchange a code, refresh, and revoke tokens.
 - [Persist tokens](store-tokens.md): replace the in-memory store and understand token keys.
-- [Override access tokens](override-access-tokens.md): authenticate one scope or one request explicitly.
+- [Multi-athlete and explicit tokens](override-access-tokens.md): bind derived clients to a token key or explicit access token.
 
 ## Resources
 

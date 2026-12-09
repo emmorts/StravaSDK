@@ -11,13 +11,13 @@ A resource service call passes through several policies in a fixed order. Unders
 
 ## 1. Resolve authentication
 
-The HTTP client chooses a one-shot, explicit, externally supplied, managed, or static token according to the [authentication precedence](authentication.md#request-credential-precedence). Managed lookup can seed the store and refresh a token before local throttling.
+`StravaHttpClient` selects an explicit token, key-bound managed token, external header, default managed token, or static token according to the [authentication precedence](authentication.md#request-credential-precedence). Managed lookup can seed the store and refresh a token before local throttling.
 
 ## 2. Acquire local permits
 
-When both local request limits are configured, the client acquires one short-term and one daily permit. Neither limiter queues. Failure throws `StravaRateLimitExceededException` with `IsClientSideThrottled=true` before the typed `HttpClient` sends a request.
+When `StravaRateLimitOptions.Enabled` is `true`, the shared transport acquires one short-term and one daily permit. Neither limiter queues. Failure throws `StravaRateLimitExceededException` with `IsClientSideThrottled=true` before the underlying `HttpClient` sends a request.
 
-The permits cover one logical SDK call. HTTP retries inside the resilience handler do not acquire additional local permits, although Strava can count each actual request against server quotas.
+The permits cover one logical SDK call and are shared across a client and all derived clients (`WithAccessToken` / `WithTokenKey`). HTTP retries inside the resilience handler do not acquire additional local permits, although Strava counts each actual request against server quotas.
 
 ## 3. Execute the resilience pipeline
 
@@ -39,7 +39,10 @@ A final 429 becomes `StravaRateLimitExceededException` with `IsClientSideThrottl
 
 ## 5. Read the successful body
 
-JSON GET and typed write operations deserialize into the requested model. Empty bodies become `null` for reference results. GET stream operations return a response-owning stream; 204 becomes `Stream.Null`. Methods returning `HttpResponseMessage` leave response disposal to their caller.
+- JSON GET and typed write operations deserialize into the requested model; single-item services throw `StravaException` if Strava returns an unexpected empty body, while list services return an empty `IReadOnlyList<T>`.
+- `GetStringAsync` (used by `Routes.ExportGpxAsync` and `ExportTcxAsync`) returns the raw body string without JSON deserialization.
+- `GetStreamAsync` returns a response-owning stream; `204 No Content` becomes `Stream.Null`.
+- Methods returning `HttpResponseMessage` leave response disposal to their caller.
 
 The [serialization explanation](serialization.md) describes tolerant enum handling and malformed-property recovery.
 

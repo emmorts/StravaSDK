@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using StravaSDK.Serialization;
 using StravaSDK.Telemetry;
 
@@ -15,27 +16,44 @@ namespace StravaSDK.Clients;
 /// </summary>
 public class AuthenticationApiClient : IAuthenticationApiClient
 {
-    private readonly HttpClient _httpClient;
+    private readonly Func<HttpClient> _httpClientFactory;
     private readonly ILogger<AuthenticationApiClient> _logger;
+    private readonly string _apiBaseUrl;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="AuthenticationApiClient"/> class and points the
-    /// supplied <see cref="HttpClient"/> at <c>https://www.strava.com/api/v3/</c>.
+    /// Initializes a new instance of the <see cref="AuthenticationApiClient"/> class using the supplied
+    /// <see cref="HttpClient"/>.
     /// </summary>
     /// <param name="httpClient">The HTTP client used to send requests.</param>
-    /// <param name="logger">The logger.</param>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="httpClient"/> or <paramref name="logger"/> is <c>null</c>.</exception>
-    public AuthenticationApiClient(HttpClient httpClient, ILogger<AuthenticationApiClient> logger)
+    /// <param name="logger">Optional logger; defaults to <see cref="NullLogger{AuthenticationApiClient}.Instance"/>.</param>
+    /// <param name="options">Optional client options supplying <see cref="StravaClientOptions.ApiBaseUrl"/>.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="httpClient"/> is <see langword="null"/>.</exception>
+    public AuthenticationApiClient(
+        HttpClient httpClient,
+        ILogger<AuthenticationApiClient>? logger = null,
+        StravaClientOptions? options = null)
+        : this(
+            () => httpClient ?? throw new ArgumentNullException(nameof(httpClient)),
+            logger ?? NullLogger<AuthenticationApiClient>.Instance,
+            options)
     {
-        _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        ArgumentNullException.ThrowIfNull(httpClient);
+    }
+
+    internal AuthenticationApiClient(
+        Func<HttpClient> httpClientFactory,
+        ILogger<AuthenticationApiClient> logger,
+        StravaClientOptions? options = null)
+    {
+        _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _httpClient.BaseAddress = new Uri("https://www.strava.com/api/v3/");
+        _apiBaseUrl = StravaHttpClient.NormalizeApiBaseUrl(options?.ApiBaseUrl);
     }
 
     /// <inheritdoc />
     public async Task<TResult?> GetAsync<TResult>(string url, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Get, url, null, null, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(HttpMethod.Get, ResolveUrl(url), null, null, cancellationToken).ConfigureAwait(false);
         return await response.Content.ReadFromJsonAsync<TResult>(StravaJsonOptions.Default, cancellationToken)
             .ConfigureAwait(false);
     }
@@ -43,7 +61,7 @@ public class AuthenticationApiClient : IAuthenticationApiClient
     /// <inheritdoc />
     public async Task<TResult?> PostAsync<TResult>(string url, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Post, url, null, null, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(HttpMethod.Post, ResolveUrl(url), null, null, cancellationToken).ConfigureAwait(false);
         return await response.Content.ReadFromJsonAsync<TResult>(StravaJsonOptions.Default, cancellationToken)
             .ConfigureAwait(false);
     }
@@ -51,7 +69,7 @@ public class AuthenticationApiClient : IAuthenticationApiClient
     /// <inheritdoc />
     public async Task PostAsync(string url, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Post, url, null, null, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(HttpMethod.Post, ResolveUrl(url), null, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -64,15 +82,18 @@ public class AuthenticationApiClient : IAuthenticationApiClient
     {
         var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{userName}:{password}"));
         var authorization = new AuthenticationHeaderValue("Basic", credentials);
-        using var response = await SendAsync(HttpMethod.Post, url, content, authorization, cancellationToken)
+        using var response = await SendAsync(HttpMethod.Post, ResolveUrl(url), content, authorization, cancellationToken)
             .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public async Task DeleteAsync(string url, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Delete, url, null, null, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(HttpMethod.Delete, ResolveUrl(url), null, null, cancellationToken).ConfigureAwait(false);
     }
+
+    private string ResolveUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out _) ? url : $"{_apiBaseUrl}{url}";
 
     private async Task<HttpResponseMessage> SendAsync(
         HttpMethod method,
@@ -93,7 +114,8 @@ public class AuthenticationApiClient : IAuthenticationApiClient
             request.Headers.Authorization = authorization;
         }
 
-        var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        var httpClient = _httpClientFactory();
+        var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
         StravaTelemetry.HttpRequests.Add(1);
         activity?.SetTag("http.response.status_code", (int)response.StatusCode);

@@ -1,7 +1,6 @@
 using StravaSDK.Activities.Models;
 using StravaSDK.Clients;
 using StravaSDK.Common;
-using StravaSDK.Configuration;
 using StravaSDK.Extensions;
 using StravaSDK.Segments.Models;
 
@@ -10,84 +9,95 @@ namespace StravaSDK.Segments;
 /// <summary>
 /// Service for managing segments.
 /// </summary>
-/// <param name="configuration">The Strava client configuration.</param>
-/// <param name="stravaHttpClient">The HTTP client for making requests to the Strava API.</param>
-public sealed class SegmentService(IStravaConfiguration configuration, IStravaHttpClient stravaHttpClient)
-    : StravaService<SegmentService>(configuration, stravaHttpClient), ISegmentService
+/// <param name="httpClient">The HTTP client for making requests to the Strava API.</param>
+public sealed class SegmentService(IStravaHttpClient httpClient) : ISegmentService
 {
+    private readonly IStravaHttpClient _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+
     /// <inheritdoc />
-    public Task<DetailedSegment?> GetSegmentAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<DetailedSegment> GetAsync(long id, CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
-        return HttpClient.GetAsync<DetailedSegment>($"segments/{id}", cancellationToken);
+        var segment = await _httpClient.GetAsync<DetailedSegment>($"segments/{id}", cancellationToken).ConfigureAwait(false);
+        return StravaResponseGuard.Require(segment, nameof(GetAsync));
     }
 
     /// <inheritdoc />
-    public Task<ActivityStreams?> GetSegmentStreamsAsync(long id, IEnumerable<StreamType> keys, CancellationToken cancellationToken = default)
+    public async Task<ActivityStreams> GetStreamsAsync(
+        long id,
+        IEnumerable<StreamType> keys,
+        CancellationToken cancellationToken = default)
     {
         var validatedKeys = StreamHelper.ValidateAndCreateStreamRequest(keys, "segment");
         var keyString = string.Join(",", validatedKeys.Select(x => x.ToQueryString()));
         var url = $"segments/{id}/streams?keys={keyString}&key_by_type=true";
 
-        return HttpClient.GetAsync<ActivityStreams>(url, cancellationToken);
+        var streams = await _httpClient.GetAsync<ActivityStreams>(url, cancellationToken).ConfigureAwait(false);
+        return StravaResponseGuard.Require(streams, nameof(GetStreamsAsync));
     }
 
     /// <inheritdoc />
-    public Task<ExploreSegmentsResponse?> ExploreSegmentsAsync(string bounds, string? activityType = null, int? minCat = null, int? maxCat = null, CancellationToken cancellationToken = default)
+    public async Task<ExploreSegmentsResponse> ExploreAsync(
+        string bounds,
+        string? activityType = null,
+        int? minCat = null,
+        int? maxCat = null,
+        CancellationToken cancellationToken = default)
     {
         ValidationHelper.ValidateBoundsFormat(bounds, nameof(bounds));
-        
+
         if (minCat.HasValue)
         {
             ValidationHelper.ValidateRange(minCat.Value, 0, 5, nameof(minCat));
         }
-        
+
         if (maxCat.HasValue)
         {
             ValidationHelper.ValidateRange(maxCat.Value, 0, 5, nameof(maxCat));
         }
-        
-        if (!string.IsNullOrEmpty(activityType))
+
+        if (!string.IsNullOrEmpty(activityType) && activityType != "running" && activityType != "riding")
         {
-            if (activityType != "running" && activityType != "riding")
-            {
-                throw new ArgumentException("Activity type must be 'running' or 'riding'.", nameof(activityType));
-            }
+            throw new ArgumentException("Activity type must be 'running' or 'riding'.", nameof(activityType));
         }
 
         var url = $"segments/explore?bounds={bounds}";
-        
+
         if (!string.IsNullOrEmpty(activityType))
         {
             url += $"&activity_type={activityType}";
         }
-        
+
         if (minCat.HasValue)
         {
             url += $"&min_cat={minCat}";
         }
-        
+
         if (maxCat.HasValue)
         {
             url += $"&max_cat={maxCat}";
         }
 
-        return HttpClient.GetAsync<ExploreSegmentsResponse>(url, cancellationToken);
+        var response = await _httpClient.GetAsync<ExploreSegmentsResponse>(url, cancellationToken).ConfigureAwait(false);
+        return StravaResponseGuard.Require(response, nameof(ExploreAsync));
     }
 
     /// <inheritdoc />
-    public async Task<IList<SummarySegment>?> GetStarredSegmentsAsync(int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SummarySegment>> ListStarredAsync(
+        int page = 1,
+        int perPage = 30,
+        CancellationToken cancellationToken = default)
     {
         var url = $"segments/starred?page={page}&per_page={perPage}";
-        var result = await HttpClient.GetAsync<List<SummarySegment>>(url, cancellationToken);
-        return result;
+        return await _httpClient.GetAsync<List<SummarySegment>>(url, cancellationToken).ConfigureAwait(false) ?? [];
     }
 
     /// <inheritdoc />
-    public async Task<StarSegmentResponse?> StarSegmentAsync(long id, bool starred, CancellationToken cancellationToken = default)
+    public async Task<StarSegmentResponse> StarAsync(long id, bool starred, CancellationToken cancellationToken = default)
     {
         using var content = new FormUrlEncodedContent(
             [new KeyValuePair<string, string>("starred", starred ? "true" : "false")]);
-        return await HttpClient.PutAsync<StarSegmentResponse>($"segments/{id}/starred", content, cancellationToken);
+        var response = await _httpClient.PutAsync<StarSegmentResponse>($"segments/{id}/starred", content, cancellationToken).ConfigureAwait(false);
+        return StravaResponseGuard.Require(response, nameof(StarAsync));
     }
 }

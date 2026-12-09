@@ -1,46 +1,45 @@
 ---
-title: Override access tokens
-description: Use an explicit token for a dependency-injection scope or a one-shot token for one Strava request.
+title: Multi-athlete and explicit tokens
+description: Bind requests to a specific token-store key or explicit access token using lightweight, thread-safe derived clients.
 ---
 
-# Override access tokens
+# Multi-athlete and explicit tokens
 
-Explicit tokens are useful when authentication is managed outside the SDK or when each request belongs to a different athlete. They change authentication on the scoped `IStravaHttpClient`, not on an individual resource model.
+When an application serves multiple athletes or obtains access tokens from an external source, create a lightweight derived `IStravaClient` with `WithTokenKey` or `WithAccessToken`. Derived clients share the parent client's HTTP pipeline, rate limiters, and `RateLimits` state without mutating the parent client.
 
-## Use a token for the current scope
+## Bind to a multi-athlete token key (automatic refresh)
+
+When tokens are stored in `ITokenStore` under per-user or per-athlete keys, call `WithTokenKey` to get a client that automatically retrieves and refreshes that user's token:
 
 ```csharp
-using var scope = serviceProvider.CreateScope();
-var strava = scope.ServiceProvider.GetRequiredService<IStravaClient>();
+var userClient = strava.WithTokenKey($"athlete:{userId}");
 
-strava.Activities.WithAccessToken(athleteAccessToken);
+// Reads and refreshes the token stored under "athlete:{userId}"
+var athlete = await userClient.Athletes.GetAuthenticatedAsync(cancellationToken);
+```
 
-var activities = await strava.Activities.ListActivitiesAsync(
+Calling `userClient.OAuth.ExchangeCodeAsync(code)` also defaults to storing the exchanged token under `"athlete:{userId}"`.
+
+Because `WithTokenKey` creates a new immutable wrapper and never mutates the singleton `strava` instance, it is safe to call concurrently across incoming HTTP requests or background workers.
+
+## Use an explicit access token (external refresh)
+
+When access tokens are supplied directly from an external source (such as an authentication cookie or external vault):
+
+```csharp
+var userClient = strava.WithAccessToken(athleteAccessToken);
+
+var activities = await userClient.Activities.ListAsync(
     page: 1,
     perPage: 30,
     cancellationToken: cancellationToken);
 ```
 
-`WithAccessToken` changes the shared scoped HTTP client. Every resource service resolved from the same scope now uses that token until it is replaced. `WithAuthenticationAsync` accepts an `IAuthentication` provider and has the same effect after asynchronously obtaining its token.
+!!! warning "Explicit tokens bypass `ITokenManager`"
+    `WithAccessToken` takes precedence over `ITokenManager`. Requests use the supplied token directly and do not automatically refresh it. Refresh or replace the token in your application when using this path.
 
-!!! warning "Explicit tokens bypass managed-token lookup"
-    An explicit token takes precedence over `ITokenManager`. Requests continue using it even when it expires; they do not automatically replace it from the token store. Refresh or replace the token in your application when using this path.
+## Disposing derived clients
 
-Create one scope per athlete request or unit of work. Do not mutate the token on a scope shared by concurrent operations; the last token set can affect another operation.
-
-## Use a token for one request
-
-Resolve the low-level client in the same scope and set a one-shot token:
-
-```csharp
-var httpClient = scope.ServiceProvider.GetRequiredService<IStravaHttpClient>();
-httpClient.SetAccessTokenForNextRequest(athleteAccessToken);
-
-var athlete = await strava.Athletes.GetAuthenticatedAthleteAsync(cancellationToken);
-```
-
-The next request consumes the token and subsequent requests return to the normal precedence rules. The token remains pending if local throttling rejects the operation before an HTTP request is created, so do not set a different one-shot token concurrently on the same scope.
-
-For repeated work with one athlete, `WithAccessToken` is clearer than setting a one-shot token before every call. For applications that need automatic refresh for multiple athlete identities, see the storage-key limitation in [Persist OAuth tokens](store-tokens.md#understand-the-default-key).
+Disposing a derived client returned by `WithAccessToken` or `WithTokenKey` is a safe no-op and does **not** dispose the parent client's rate limiters or `HttpClient`.
 
 The complete precedence order is in [Authentication](../explanation/authentication.md#request-credential-precedence).

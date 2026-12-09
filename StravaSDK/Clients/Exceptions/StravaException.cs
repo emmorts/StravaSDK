@@ -3,12 +3,12 @@ namespace StravaSDK.Clients.Exceptions;
 /// <summary>
 /// Base exception for all Strava SDK errors.
 /// </summary>
-public abstract class StravaException : Exception
+public class StravaException : Exception
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="StravaException"/> class with an empty message.
     /// </summary>
-    protected StravaException() : base(string.Empty)
+    public StravaException() : base(string.Empty)
     {
     }
 
@@ -16,7 +16,7 @@ public abstract class StravaException : Exception
     /// Initializes a new instance of the <see cref="StravaException"/> class.
     /// </summary>
     /// <param name="message">The error message.</param>
-    protected StravaException(string message) : base(message)
+    public StravaException(string message) : base(message)
     {
     }
 
@@ -25,7 +25,7 @@ public abstract class StravaException : Exception
     /// </summary>
     /// <param name="message">The error message.</param>
     /// <param name="innerException">The exception that caused this error.</param>
-    protected StravaException(string message, Exception innerException) : base(message, innerException)
+    public StravaException(string message, Exception innerException) : base(message, innerException)
     {
     }
 }

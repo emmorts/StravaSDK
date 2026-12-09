@@ -18,6 +18,12 @@ public record GetTokenResponse
     [JsonPropertyName("expires_at")] public long ExpiresAt { get; set; }
 
     /// <summary>
+    /// Gets the access token expiration time as a UTC <see cref="DateTimeOffset"/>.
+    /// </summary>
+    [JsonIgnore]
+    public DateTimeOffset ExpiresAtUtc => DateTimeOffset.FromUnixTimeSeconds(ExpiresAt);
+
+    /// <summary>
     /// Gets or sets the remaining lifetime of the access token, in seconds, at the time the response was issued.
     /// </summary>
     [JsonPropertyName("expires_in")] public int ExpiresIn { get; set; }

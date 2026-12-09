@@ -5,7 +5,7 @@ description: Catch StravaSDK HTTP, rate-limit, token, and cancellation exception
 
 # Handle errors
 
-StravaSDK throws typed exceptions for failed HTTP responses and token operations. A nullable model result usually means an empty successful response body, not an HTTP error.
+StravaSDK throws typed exceptions for failed HTTP responses, token operations, and unexpected empty responses on single-item endpoints. List endpoints return an empty `IReadOnlyList<T>` when Strava returns `204 No Content` or an empty body.
 
 ## Catch specific failures
 
@@ -15,7 +15,7 @@ using StravaSDK.TokenManagement;
 
 try
 {
-    var athlete = await strava.Athletes.GetAuthenticatedAthleteAsync(cancellationToken);
+    var athlete = await strava.Athletes.GetAuthenticatedAsync(cancellationToken);
 }
 catch (StravaRateLimitExceededException exception) when (exception.IsClientSideThrottled)
 {
@@ -55,6 +55,11 @@ catch (TokenRefreshException exception)
     // Inspect InnerException. Terminal invalid grants require re-authorization.
     logger.LogWarning(exception, "Could not refresh the Strava token");
 }
+catch (StravaException exception)
+{
+    // Unexpected empty response or upload processing failure.
+    logger.LogError(exception, "Strava SDK error: {Message}", exception.Message);
+}
 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 {
     // Preserve normal cancellation behavior.
@@ -62,7 +67,7 @@ catch (OperationCanceledException) when (cancellationToken.IsCancellationRequest
 }
 ```
 
-Catch `TokenNotFoundException` before broader application exceptions. Token exceptions derive from `StravaException`, not `StravaHttpException`, so the HTTP catch block does not handle them.
+Catch `TokenNotFoundException` and `TokenRefreshException` before `StravaException` (and do not rely on `StravaHttpException` catching them, since token exceptions derive directly from `StravaException`).
 
 ## Retry deliberately
 

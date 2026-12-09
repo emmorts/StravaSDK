@@ -7,15 +7,14 @@ description: Request Strava scopes, exchange an authorization code, refresh toke
 
 Use OAuth when an application acts on behalf of an athlete. The application redirects the athlete to Strava, receives an authorization code at its callback, exchanges that code for tokens, and stores the result.
 
-## Register managed services
+## Register OAuth services
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
 using StravaSDK;
 
 var services = new ServiceCollection();
-services.AddLogging();
-services.AddStravaClient(options =>
+services.AddStrava(options =>
 {
     options.ClientId = Environment.GetEnvironmentVariable("STRAVA_CLIENT_ID");
     options.ClientSecret = Environment.GetEnvironmentVariable("STRAVA_CLIENT_SECRET");
@@ -23,10 +22,9 @@ services.AddStravaClient(options =>
 });
 ```
 
-`AddStravaClient` registers token management with `MemoryTokenStore`. This default is suitable for local development, not production restarts. [Install a persistent store](store-tokens.md) before deploying.
+You can also bind directly from configuration with `services.AddStrava(configuration.GetSection("Strava"))` or instantiate `new StravaClient(new StravaClientOptions { ... })` outside DI.
 
-!!! warning "Use an OAuth-capable registration"
-    `AddStravaClientWithToken` configures a static token only. Its configuration does not support `IOAuthService`, token refresh, or subscription management. Use `AddStravaClient`, `AddStravaClientWithTokenRefresh`, or `AddManagedStravaClient` for those operations.
+`AddStrava` defaults to `MemoryTokenStore`, which is suitable for local development but loses tokens on restart. [Persist tokens](store-tokens.md) before deploying to production.
 
 ## Request only required scopes
 
@@ -40,7 +38,7 @@ var state = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 // Persist state in the authenticated application session before redirecting.
 
 var scopes = Scope.ActivityRead | Scope.ActivityReadAll | Scope.ProfileReadAll;
-Uri authorizationUri = strava.OAuth.GetRequestAccessUri(scopes, state);
+Uri authorizationUri = strava.OAuth.GetAuthorizationUri(scopes, state);
 // Redirect the user's browser to authorizationUri.
 ```
 
@@ -54,60 +52,56 @@ Uri authorizationUri = strava.OAuth.GetRequestAccessUri(scopes, state);
 | `Scope.ActivityReadAll` | `ActivityRead` access plus Only Me activities and privacy-zone data |
 | `Scope.ActivityWrite` | Create manual activities and uploads; edit visible activities |
 
-Strava lets the athlete decline individual requested scopes. Check the granted `scope` value after the callback instead of assuming every requested scope was granted.
+Strava lets the athlete decline individual requested scopes. Check the granted `Scope` value after the callback instead of assuming every requested scope was granted.
 
 ## Exchange the authorization code
 
 At the callback, reject an `error=access_denied` response, validate that the returned `state` exactly matches the stored value, and then exchange the short-lived, single-use code:
 
 ```csharp
-using StravaSDK.TokenManagement;
-
-GetTokenResponse response = await strava.OAuth.GetTokenAsync(code, cancellationToken);
-
-await tokenManager.StoreTokenAsync(
-    clientId,
-    OAuthToken.FromGetTokenResponse(response),
-    cancellationToken);
+var response = await strava.OAuth.ExchangeCodeAsync(
+    code,
+    tokenKey: $"athlete:{userId}",
+    cancellationToken: cancellationToken);
 ```
 
-Resolve `strava` and `tokenManager` from the same dependency-injection scope. `clientId` must equal the configured OAuth client ID because the managed HTTP client uses that value as its token-store key.
+When `storeToken` is `true` (the default), `ExchangeCodeAsync` automatically stores the resulting `OAuthToken` in `strava.Tokens` (`ITokenManager`). If `tokenKey` is omitted, it uses the key bound via `strava.WithTokenKey(...)`, `StravaClientOptions.DefaultTokenKey`, or `StravaClientOptions.ClientId`. Pass `storeToken: false` if you prefer to store the response yourself.
 
-`GetTokenResponse` contains the access token, refresh token, expiration as Unix seconds, granted scopes, and athlete summary. Store the token through `ITokenManager`, not directly through `ITokenStore`, so the manager clears stale refresh failures and coordinates concurrent updates.
+`GetTokenResponse` contains the access token, refresh token, `ExpiresAt` (Unix seconds) and `ExpiresAtUtc` (`DateTimeOffset`), granted scopes, and athlete summary. Store tokens through `ITokenManager` (`strava.Tokens`), not directly through `ITokenStore`, so the manager clears stale refresh failures and coordinates concurrent updates.
 
-The next data-API request retrieves this token automatically. Without a stored or seeded token, managed requests throw `TokenNotFoundException`.
+The next data-API request made through `strava` (or `strava.WithTokenKey($"athlete:{userId}")`) retrieves and refreshes this token automatically. Without a stored or seeded token, managed requests throw `TokenNotFoundException`.
 
 ## Refresh tokens
 
 No explicit refresh call is needed during normal use. Before each managed request, the SDK:
 
-1. reads the token stored under the configured client ID;
+1. reads the token stored under the active token key;
 2. returns it when it is valid and more than five minutes from expiration;
 3. otherwise refreshes it and stores the complete response;
 4. coalesces concurrent refreshes for the same key and refresh mode.
 
-Strava can rotate the refresh token on every refresh. Always persist the newest response; the SDK does this when using `ITokenManager`. To force a refresh, call:
+Strava can rotate the refresh token on every refresh. Always persist the newest response; the SDK does this automatically when using `ITokenManager`. To force a refresh, call:
 
 ```csharp
-string accessToken = await tokenManager.RefreshTokenAsync(clientId, cancellationToken);
+string accessToken = await strava.Tokens.RefreshTokenAsync(tokenKey, cancellationToken);
 ```
 
-A terminal refresh failure, such as an invalid grant, removes the stored token and throws `TokenRefreshException`. The athlete must authorize again. Other refresh failures also use `TokenRefreshException`, but do not necessarily remove the token.
+A terminal refresh failure, such as an invalid grant, removes the stored token and throws `TokenRefreshException`. The athlete must authorize again. Other refresh failures also use `TokenRefreshException`, but leave the stored token in place.
 
-For an existing access/refresh token pair, seed the managed store through configuration:
+For an existing access/refresh token pair, seed the managed store through options:
 
 ```csharp
-services.AddStravaClientWithTokenRefresh(options =>
+services.AddStrava(options =>
 {
     options.ClientId = Environment.GetEnvironmentVariable("STRAVA_CLIENT_ID");
     options.ClientSecret = Environment.GetEnvironmentVariable("STRAVA_CLIENT_SECRET");
     options.AccessToken = Environment.GetEnvironmentVariable("STRAVA_ACCESS_TOKEN");
     options.RefreshToken = Environment.GetEnvironmentVariable("STRAVA_REFRESH_TOKEN");
-    options.ExpiresAt = long.Parse(Environment.GetEnvironmentVariable("STRAVA_EXPIRES_AT")!);
+    options.ExpiresAt = DateTimeOffset.Parse(Environment.GetEnvironmentVariable("STRAVA_EXPIRES_AT")!);
 });
 ```
 
-The store is seeded on the first request. Set `ExpiresAt` to the original expiration time, not the current time plus `ExpiresIn` at some later restart.
+The store is seeded on the first request under `DefaultTokenKey` (or `ClientId` when omitted). Set `ExpiresAt` to the original expiration timestamp.
 
 ## Revoke access
 
@@ -116,7 +110,7 @@ await strava.OAuth.RevokeTokenAsync(
     refreshToken,
     isRefreshToken: true,
     cancellationToken: cancellationToken);
-await tokenManager.RemoveTokenAsync(clientId, cancellationToken);
+await strava.Tokens.RemoveTokenAsync(tokenKey, cancellationToken);
 ```
 
 `RevokeTokenAsync` authenticates with HTTP Basic client credentials. Revoking either token revokes the associated token pair. `DeauthorizeAsync` is the legacy alternative; Strava plans to retire that endpoint on June 1, 2027.

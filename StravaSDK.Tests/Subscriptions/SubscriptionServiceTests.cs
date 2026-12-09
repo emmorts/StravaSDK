@@ -1,79 +1,86 @@
+using System.Web;
 using Moq;
+using StravaSDK.Clients;
 using StravaSDK.Subscriptions;
 using StravaSDK.Subscriptions.Models;
-using StravaSDK.Clients;
-using StravaSDK.Configuration;
-using System.Web;
 
-namespace StravaSDK.Tests.Subscriptions
+namespace StravaSDK.Tests.Subscriptions;
+
+[TestFixture]
+public class SubscriptionServiceTests
 {
-    [TestFixture]
-    public class SubscriptionServiceTests
+    private Mock<IAuthenticationApiClient> _mockHttpClient;
+    private StravaClientOptions _options;
+    private ISubscriptionService _subscriptionService;
+
+    [SetUp]
+    public void Setup()
     {
-        private Mock<IAuthenticationApiClient> _mockHttpClient;
-        private OAuth2StravaClientConfiguration _oauthConfig;
-        private ISubscriptionService _subscriptionService;
-
-        [SetUp]
-        public void Setup()
+        _mockHttpClient = new Mock<IAuthenticationApiClient>();
+        _options = new StravaClientOptions
         {
-            _mockHttpClient = new Mock<IAuthenticationApiClient>();
-            _oauthConfig = new OAuth2StravaClientConfiguration
-            {
-                ClientId = "test_client_id",
-                ClientSecret = "test_client_secret"
-            };
-            
-            _subscriptionService = new SubscriptionService(_oauthConfig, _mockHttpClient.Object);
-        }
+            ClientId = "test_client_id",
+            ClientSecret = "test_client_secret"
+        };
 
-        [Test]
-        public async Task CreateSubscriptionAsync_WithValidParameters_BuildsCorrectUrl()
-        {
-            const string callbackUrl = "https://myapp.com/strava-webhook";
-            const string verifyToken = "my_secret_token";
-            var expectedUrl = $"push_subscriptions?client_id={_oauthConfig.ClientId}&client_secret={_oauthConfig.ClientSecret}&callback_url={HttpUtility.UrlEncode(callbackUrl)}&verify_token={verifyToken}";
-            var response = new Subscription { Id = 12345 };
+        _subscriptionService = new SubscriptionService(_options, _mockHttpClient.Object);
+    }
 
-            _mockHttpClient
-                .Setup(c => c.PostAsync<Subscription>(expectedUrl, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(response);
+    [Test]
+    public async Task CreateAsync_WithValidParameters_BuildsCorrectUrl()
+    {
+        const string callbackUrl = "https://myapp.com/strava-webhook";
+        const string verifyToken = "my_secret_token";
+        var expectedUrl = $"push_subscriptions?client_id={_options.ClientId}&client_secret={_options.ClientSecret}&callback_url={HttpUtility.UrlEncode(callbackUrl)}&verify_token={verifyToken}";
+        var response = new Subscription { Id = 12345 };
 
-            var result = await _subscriptionService.CreateSubscriptionAsync(callbackUrl, verifyToken, CancellationToken.None);
+        _mockHttpClient
+            .Setup(c => c.PostAsync<Subscription>(expectedUrl, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
 
-            Assert.That(result, Is.EqualTo(response.Id));
-            _mockHttpClient.Verify(c => c.PostAsync<Subscription>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
-        }
+        var result = await _subscriptionService.CreateAsync(callbackUrl, verifyToken);
 
-        [Test]
-        public async Task ListSubscriptionsAsync_BuildsCorrectUrl()
-        {
-            var expectedUrl = $"push_subscriptions?client_id={_oauthConfig.ClientId}&client_secret={_oauthConfig.ClientSecret}";
-            var response = new List<Subscription> { new() { Id = 1 } };
+        Assert.That(result, Is.EqualTo(response.Id));
+        _mockHttpClient.Verify(c => c.PostAsync<Subscription>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
+    }
 
-            _mockHttpClient
-                .Setup(c => c.GetAsync<IEnumerable<Subscription>>(expectedUrl, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(response);
+    [Test]
+    public async Task ListAsync_BuildsCorrectUrl()
+    {
+        var expectedUrl = $"push_subscriptions?client_id={_options.ClientId}&client_secret={_options.ClientSecret}";
+        var response = new List<Subscription> { new() { Id = 1 } };
 
-            var result = await _subscriptionService.ListSubscriptionsAsync(CancellationToken.None);
+        _mockHttpClient
+            .Setup(c => c.GetAsync<List<Subscription>>(expectedUrl, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
 
-            Assert.That(result, Is.Not.Null);
-            _mockHttpClient.Verify(c => c.GetAsync<IEnumerable<Subscription>>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
-        }
+        var result = await _subscriptionService.ListAsync();
 
-        [Test]
-        public async Task DeleteSubscriptionAsync_WithValidId_BuildsCorrectUrl()
-        {
-            const int subscriptionId = 54321;
-            var expectedUrl = $"push_subscriptions/{subscriptionId}?client_id={_oauthConfig.ClientId}&client_secret={_oauthConfig.ClientSecret}";
+        Assert.That(result, Has.Count.EqualTo(1));
+        _mockHttpClient.Verify(c => c.GetAsync<List<Subscription>>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
+    }
 
-            _mockHttpClient
-                .Setup(c => c.DeleteAsync(expectedUrl, It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask);
+    [Test]
+    public async Task DeleteAsync_WithValidId_BuildsCorrectUrl()
+    {
+        const int subscriptionId = 54321;
+        var expectedUrl = $"push_subscriptions/{subscriptionId}?client_id={_options.ClientId}&client_secret={_options.ClientSecret}";
 
-            await _subscriptionService.DeleteSubscriptionAsync(subscriptionId, CancellationToken.None);
+        _mockHttpClient
+            .Setup(c => c.DeleteAsync(expectedUrl, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
 
-            _mockHttpClient.Verify(c => c.DeleteAsync(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
-        }
+        await _subscriptionService.DeleteAsync(subscriptionId);
+
+        _mockHttpClient.Verify(c => c.DeleteAsync(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public void CreateAsync_WithoutClientCredentials_ThrowsInvalidOperationException()
+    {
+        var service = new SubscriptionService(new StravaClientOptions(), _mockHttpClient.Object);
+
+        Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.CreateAsync("https://myapp.com/hook", "verify"));
     }
 }

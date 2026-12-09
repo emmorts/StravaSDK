@@ -4,7 +4,9 @@ namespace StravaSDK.TokenManagement;
 /// Manages OAuth tokens with automatic refresh capabilities.
 /// </summary>
 /// <remarks>
-/// Tokens are addressed by a caller-supplied key, which by convention is the OAuth client id.
+/// Tokens are addressed by a caller-supplied key (for example, an athlete ID, user ID,
+/// or the OAuth client ID by default). Use <see cref="IStravaClient.WithTokenKey"/> to bind
+/// API calls to a specific key.
 /// </remarks>
 public interface ITokenManager
 {

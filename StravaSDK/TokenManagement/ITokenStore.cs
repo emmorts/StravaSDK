@@ -4,7 +4,8 @@ namespace StravaSDK.TokenManagement;
 /// Provides abstraction for storing and retrieving OAuth tokens.
 /// </summary>
 /// <remarks>
-/// Tokens are addressed by a caller-supplied key, which by convention is the OAuth client id.
+/// Tokens are addressed by a caller-supplied key (for example, an athlete ID, user ID,
+/// or the OAuth client ID by default).
 /// </remarks>
 public interface ITokenStore
 {

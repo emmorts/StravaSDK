@@ -27,7 +27,7 @@ Unless a specific API page says otherwise, models follow Strava's units:
 | Grade | Percent |
 | Coordinates | Decimal degrees in `[latitude, longitude]` order |
 | Energy | Kilojoules for work; kilocalories for calories where named |
-| Expiration timestamps | Unix seconds since 1970-01-01 UTC |
+| Expiration timestamps | `DateTimeOffset` on `OAuthToken.ExpiresAt` and `StravaClientOptions.ExpiresAt`; Unix seconds on raw Strava JSON responses (`GetTokenResponse`, `RefreshTokenResponse`, which also expose `ExpiresAtUtc`) |
 
 XML documentation on each property states its unit where the Strava contract establishes it.
 
@@ -35,13 +35,13 @@ XML documentation on each property states its unit where the Strava contract est
 
 `StartDate` is the activity's UTC start time. `StartDateLocal` is its local wall time, accompanied by `Timezone` on applicable models. `CreateActivityRequest.StartDateLocal` is serialized without a UTC offset.
 
-`ListSegmentEffortsAsync` formats local date filters with a literal `Z` suffix and does not convert `DateTime.Kind`. Supply the values intended for Strava rather than assuming an implicit local-to-UTC conversion.
+`SegmentEfforts.ListAsync` formats local date filters with a literal `Z` suffix and does not convert `DateTime.Kind`. Supply the values intended for Strava rather than assuming an implicit local-to-UTC conversion.
 
-`OAuthToken.ExpiresAt` and token configuration `ExpiresAt` are Unix seconds. `IsNearExpiration` becomes true five minutes before expiration.
+`OAuthToken.ExpiresAt` and `StravaClientOptions.ExpiresAt` are `DateTimeOffset` values. `IsNearExpiration` becomes true five minutes before expiration.
 
 ## Nullable responses and properties
 
-A nullable service result represents an empty successful response body. Non-success HTTP statuses throw typed exceptions. Individual model properties are nullable when Strava can omit them, when access scopes limit them, or when the SDK could not parse a value during resilient deserialization.
+Single-item service methods return non-null models and throw `StravaException` if Strava returns an unexpected empty response body; list methods return an empty `IReadOnlyList<T>`. Non-success HTTP statuses throw typed `StravaHttpException` subclasses. Individual model properties are nullable when Strava can omit them, when access scopes limit them, or when the SDK could not parse a value during resilient deserialization.
 
 Do not interpret a missing value as a measured zero. This matters especially for heart rate, power, location, and optional athlete profile fields.
 

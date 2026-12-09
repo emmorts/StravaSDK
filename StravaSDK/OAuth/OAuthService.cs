@@ -1,60 +1,61 @@
 ﻿using System.Text;
 using System.Web;
 using StravaSDK.Clients;
-using StravaSDK.Configuration;
 using StravaSDK.OAuth.Exceptions;
 using StravaSDK.OAuth.Models;
+using StravaSDK.TokenManagement;
 
 namespace StravaSDK.OAuth;
 
 /// <summary>
 /// Default <see cref="IOAuthService"/> implementation that talks to Strava's OAuth endpoints.
 /// </summary>
-/// <param name="configuration">The Strava configuration, which must implement <see cref="IOAuth2Configuration"/> for OAuth operations.</param>
-/// <param name="authClient">The lightweight HTTP client used to call the authentication endpoints.</param>
-public sealed class OAuthService(IStravaConfiguration configuration, IAuthenticationApiClient authClient)
-    : IOAuthService
+public sealed class OAuthService : IOAuthService
 {
-    /// <inheritdoc />
-    public async Task<RefreshTokenResponse> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(refreshToken))
-        {
-            throw new ArgumentNullException(nameof(refreshToken));
-        }
-        
-        var url = new StringBuilder("oauth/token");
-        var oauth2Config = configuration as IOAuth2Configuration ?? throw new InvalidOperationException("OAuth2 operations require IOAuth2Configuration");
-        
-        url.Append($"?client_id={oauth2Config.ClientId}");
-        url.Append($"&client_secret={oauth2Config.ClientSecret}");
-        url.Append($"&grant_type=refresh_token");
-        url.Append($"&refresh_token={refreshToken}");
-        
-        var response = await authClient.PostAsync<RefreshTokenResponse>(url.ToString(), cancellationToken);
-        if (response == null)
-        {
-            throw new StravaTokenException("Received null response from Strava when refreshing token");
-        }
+    private readonly StravaClientOptions _options;
+    private readonly IAuthenticationApiClient _authClient;
+    private readonly ITokenManager? _tokenManager;
+    private readonly string? _defaultTokenKey;
 
-        return response;
+    /// <summary>
+    /// Initializes a new instance of the <see cref="OAuthService"/> class.
+    /// </summary>
+    /// <param name="options">The client options containing OAuth client credentials and redirect URI.</param>
+    /// <param name="authClient">The lightweight HTTP client used to call the authentication endpoints.</param>
+    /// <param name="tokenManager">Optional token manager used to automatically persist exchanged tokens.</param>
+    /// <param name="defaultTokenKey">Optional default key used when persisting exchanged tokens.</param>
+    public OAuthService(
+        StravaClientOptions options,
+        IAuthenticationApiClient authClient,
+        ITokenManager? tokenManager = null,
+        string? defaultTokenKey = null)
+    {
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _authClient = authClient ?? throw new ArgumentNullException(nameof(authClient));
+        _tokenManager = tokenManager;
+        _defaultTokenKey = defaultTokenKey;
     }
 
-    /// <inheritdoc />
-    public Uri GetRequestAccessUri(Scope scopes)
-    {
-        return GetRequestAccessUri(scopes, null, null);
-    }
+    internal OAuthService WithDefaultTokenKey(string tokenKey) =>
+        new(_options, _authClient, _tokenManager, tokenKey);
 
     /// <inheritdoc />
-    public Uri GetRequestAccessUri(Scope scopes, string? state, object? additionalRedirectParameters = null)
+    public Uri GetAuthorizationUri(Scope scopes, string? state = null, object? additionalRedirectParameters = null)
     {
-        var oauth2Config = configuration as IOAuth2Configuration ?? throw new InvalidOperationException("OAuth2 operations require IOAuth2Configuration");
-        
+        if (string.IsNullOrWhiteSpace(_options.ClientId))
+        {
+            throw new InvalidOperationException("OAuth authorization URL generation requires ClientId to be configured.");
+        }
+
+        if (string.IsNullOrWhiteSpace(_options.RedirectUri))
+        {
+            throw new InvalidOperationException("OAuth authorization URL generation requires RedirectUri to be configured.");
+        }
+
         var url = new StringBuilder("https://www.strava.com/oauth/authorize");
-        
-        url.Append($"?client_id={oauth2Config.ClientId}");
-        url.Append($"&redirect_uri={GetEncodedRedirectUrl(configuration.RedirectUri!, additionalRedirectParameters)}");
+
+        url.Append($"?client_id={_options.ClientId}");
+        url.Append($"&redirect_uri={GetEncodedRedirectUrl(_options.RedirectUri, additionalRedirectParameters)}");
         url.Append($"&response_type=code");
         url.Append($"&scope={GetScopeString(scopes)}");
         url.Append($"&approval_prompt=auto");
@@ -63,48 +64,73 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
         {
             url.Append($"&state={HttpUtility.UrlEncode(state)}");
         }
-        
+
         return new Uri(url.ToString());
     }
 
     /// <inheritdoc />
-    public async Task<GetTokenResponse> GetTokenAsync(string code, CancellationToken cancellationToken)
+    public async Task<GetTokenResponse> ExchangeCodeAsync(
+        string code,
+        string? tokenKey = null,
+        bool storeToken = true,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(code))
         {
             throw new ArgumentNullException(nameof(code));
         }
-        
+
+        EnsureOAuthCredentials();
+
         var url = new StringBuilder("oauth/token");
-        var oauth2Config = configuration as IOAuth2Configuration ?? throw new InvalidOperationException("OAuth2 operations require IOAuth2Configuration");
-        
-        url.Append($"?client_id={oauth2Config.ClientId}");
-        url.Append($"&client_secret={oauth2Config.ClientSecret}");
+        url.Append($"?client_id={_options.ClientId}");
+        url.Append($"&client_secret={_options.ClientSecret}");
         url.Append($"&grant_type=authorization_code");
         url.Append($"&code={code}");
-        
-        var response = await authClient.PostAsync<GetTokenResponse>(url.ToString(), cancellationToken);
+
+        var response = await _authClient.PostAsync<GetTokenResponse>(url.ToString(), cancellationToken).ConfigureAwait(false);
         if (response == null)
         {
             throw new StravaTokenException("Received null response from Strava when attempting to fetch authorization token");
+        }
+
+        if (storeToken && _tokenManager is not null)
+        {
+            var effectiveKey = tokenKey ?? _defaultTokenKey ?? _options.EffectiveDefaultTokenKey;
+            if (!string.IsNullOrWhiteSpace(effectiveKey))
+            {
+                await _tokenManager
+                    .StoreTokenAsync(effectiveKey, OAuthToken.FromGetTokenResponse(response), cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
 
         return response;
     }
 
     /// <inheritdoc />
-    public Task DeauthorizeAsync(string accessToken, CancellationToken cancellationToken)
+    public async Task<RefreshTokenResponse> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(accessToken))
+        if (string.IsNullOrEmpty(refreshToken))
         {
-            throw new ArgumentNullException(nameof(accessToken));
+            throw new ArgumentNullException(nameof(refreshToken));
         }
-        
-        var url = new StringBuilder("https://www.strava.com/oauth/deauthorize");
-        
-        url.Append($"?access_token={accessToken}");
-        
-        return authClient.PostAsync(url.ToString(), cancellationToken);
+
+        EnsureOAuthCredentials();
+
+        var url = new StringBuilder("oauth/token");
+        url.Append($"?client_id={_options.ClientId}");
+        url.Append($"&client_secret={_options.ClientSecret}");
+        url.Append($"&grant_type=refresh_token");
+        url.Append($"&refresh_token={refreshToken}");
+
+        var response = await _authClient.PostAsync<RefreshTokenResponse>(url.ToString(), cancellationToken).ConfigureAwait(false);
+        if (response == null)
+        {
+            throw new StravaTokenException("Received null response from Strava when refreshing token");
+        }
+
+        return response;
     }
 
     /// <inheritdoc />
@@ -115,12 +141,7 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
             throw new ArgumentNullException(nameof(token));
         }
 
-        var oauth2Config = configuration as IOAuth2Configuration
-            ?? throw new InvalidOperationException("OAuth2 operations require IOAuth2Configuration");
-        if (string.IsNullOrEmpty(oauth2Config.ClientId) || string.IsNullOrEmpty(oauth2Config.ClientSecret))
-        {
-            throw new InvalidOperationException("ClientId and ClientSecret are required to revoke a token.");
-        }
+        EnsureOAuthCredentials();
 
         using var content = new FormUrlEncodedContent(
         [
@@ -128,12 +149,32 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
             new KeyValuePair<string, string>("token_type_hint", isRefreshToken ? "refresh_token" : "access_token")
         ]);
 
-        await authClient.PostAsync(
+        await _authClient.PostAsync(
             "https://www.strava.com/oauth/revoke",
             content,
-            oauth2Config.ClientId,
-            oauth2Config.ClientSecret,
-            cancellationToken);
+            _options.ClientId!,
+            _options.ClientSecret!,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task DeauthorizeAsync(string accessToken, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(accessToken))
+        {
+            throw new ArgumentNullException(nameof(accessToken));
+        }
+
+        var url = $"https://www.strava.com/oauth/deauthorize?access_token={accessToken}";
+        return _authClient.PostAsync(url, cancellationToken);
+    }
+
+    private void EnsureOAuthCredentials()
+    {
+        if (!_options.HasOAuthCredentials)
+        {
+            throw new InvalidOperationException("OAuth2 operations require ClientId and ClientSecret to be configured.");
+        }
     }
 
     private static string GetScopeString(Scope scopes)
@@ -158,12 +199,12 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
 
         throw new UnrecognizedScopeException($"Unrecognized scope '{scope}'");
     }
-    
+
     private static string GetEncodedRedirectUrl(string redirectUrl, object? additionalRedirectParameters)
     {
         var url = new StringBuilder(redirectUrl);
         var parameters = new List<string>();
-        
+
         if (additionalRedirectParameters is not null)
         {
             var properties = additionalRedirectParameters.GetType().GetProperties();
@@ -177,7 +218,7 @@ public sealed class OAuthService(IStravaConfiguration configuration, IAuthentica
             }
         }
 
-        if (parameters.Any())
+        if (parameters.Count > 0)
         {
             url.Append(redirectUrl.Contains('?')
                 ? $"&{string.Join("&", parameters)}"

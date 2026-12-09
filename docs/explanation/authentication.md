@@ -1,22 +1,23 @@
 ---
 title: Authentication and token lifecycle
-description: How StravaSDK selects credentials, stores OAuth tokens, refreshes them, and isolates scoped authentication state.
+description: How StravaSDK selects credentials, stores OAuth tokens, refreshes them, and isolates derived clients.
 ---
 
 # Authentication and token lifecycle
 
-StravaSDK separates OAuth application credentials from athlete access tokens. The client ID and secret identify the application to Strava. Access and refresh tokens authorize work for one athlete.
+StravaSDK separates OAuth application credentials (`ClientId`, `ClientSecret`) from athlete tokens (`AccessToken`, `RefreshToken`, or stored per-key `OAuthToken` records).
 
-## Registration modes
+## Configuration modes
 
-| Mode | Initial credential | Store and refresh | OAuth and subscription services |
-| --- | --- | --- | --- |
-| `AddStravaClientWithToken` | Static access token | Not registered | Not supported |
-| `AddStravaClientWithTokenRefresh` | Access token, refresh token, expiration | Seeded on first request; automatic refresh | Supported |
-| `AddStravaClient` | Tokens stored after OAuth exchange | Automatic refresh; no token seeded by registration | Supported |
-| `AddManagedStravaClient` | Configuration, seeded pair, or externally stored token | Automatic refresh | Supported |
+`StravaClientOptions` covers every authentication mode in one place:
 
-All managed modes default to `MemoryTokenStore`. [Persistent storage](../how-to/store-tokens.md) is a production requirement when refreshed credentials must survive restarts.
+| Scenario | Options configured | Refresh & store behavior |
+| --- | --- | --- |
+| Quickstart / static token | `AccessToken` only | Sends static bearer token; no automatic refresh |
+| Single-athlete auto-refresh | `ClientId`, `ClientSecret`, `AccessToken`, `RefreshToken`, `ExpiresAt` | Seeds `ITokenStore` under `DefaultTokenKey` (or `ClientId`) on first request; refreshes automatically |
+| Full OAuth / multi-athlete | `ClientId`, `ClientSecret`, `RedirectUri` (+ `.UseTokenStore<T>()`) | Exchanges codes via `OAuth.ExchangeCodeAsync`, stores per-key tokens, refreshes automatically |
+
+`MemoryTokenStore` is used by default. [Persistent storage](../how-to/store-tokens.md) is required in production when refreshed credentials must survive restarts.
 
 ## OAuth and refresh sequence
 
@@ -30,25 +31,25 @@ A terminal invalid-grant response removes the stored token and produces `TokenRe
 
 ## Request credential precedence
 
-For each data-API request, the HTTP client selects credentials in this order:
+For each data-API request, `StravaHttpClient` selects credentials in this order:
 
-1. a one-shot token from `SetAccessTokenForNextRequest`;
-2. an explicit token from `SetAccessToken`, `WithAccessToken`, or `WithAuthenticationAsync`;
+1. an explicit token bound via `IStravaClient.WithAccessToken(token)`;
+2. a managed token resolved from `ITokenManager` for a key bound via `IStravaClient.WithTokenKey(key)`;
 3. an `Authorization` header already present on the underlying `HttpClient.DefaultRequestHeaders`;
-4. a valid token from `ITokenManager`, keyed by the configured OAuth client ID;
-5. `TokenStravaClientConfiguration.AccessToken`;
+4. a managed token resolved from `ITokenManager` using `EffectiveDefaultTokenKey` (`DefaultTokenKey ?? ClientId`) when OAuth credentials are configured and either `RefreshToken` is present or `AccessToken` is omitted (seeding the store first if configured);
+5. static `StravaClientOptions.AccessToken`;
 6. no SDK-supplied authorization header.
 
-The one-shot token is consumed immediately before sending. An explicit token remains until replaced and bypasses token-manager lookup. An externally supplied default header also suppresses token-manager lookup because the SDK leaves that header untouched.
+An externally supplied `Authorization` header leaves that header untouched and suppresses default token-manager lookup. Explicit `WithAccessToken` clients always bypass `ITokenManager`.
 
-Managed configuration access and refresh tokens are seed values for the token store, not a final fallback. A managed configuration without an OAuth client ID cannot use managed-token resolution.
+## Multi-athlete isolation
 
-## Scope and shared state
+Because `IStravaClient` is immutable with respect to authentication context, `WithAccessToken` and `WithTokenKey` never mutate the root singleton client or sibling clients. Each athlete request can safely derive its own client:
 
-`IStravaClient`, resource services, and `IStravaHttpClient` are scoped. Services in one scope share credential state. Calling `WithAccessToken` on `Activities` therefore also affects `Routes`, `Segments`, and every other data service in that scope.
-
-`ITokenStore` and `TokenRefreshCoordinator` are singletons. `ITokenManager` is scoped, but coordinates through the singleton coordinator. Use a separate service scope for each athlete or request when overriding tokens.
+```csharp
+var athleteClient = strava.WithTokenKey($"athlete:{athleteId}");
+```
 
 ## Revocation
 
-`RevokeTokenAsync` uses the OAuth client ID and secret with HTTP Basic authentication and accepts either an access or refresh token. Revoking one invalidates the associated pair. Remove the local stored token after revocation so future requests fail locally with a clear missing-token error rather than using stale credentials.
+`OAuth.RevokeTokenAsync` uses the OAuth client ID and secret with HTTP Basic authentication and accepts either an access or refresh token. Revoking one invalidates the associated pair. Call `Tokens.RemoveTokenAsync(key)` after revocation so future requests fail locally with `TokenNotFoundException` rather than using stale credentials.

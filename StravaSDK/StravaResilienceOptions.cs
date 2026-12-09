@@ -1,9 +1,9 @@
-namespace StravaSDK.Clients;
+namespace StravaSDK;
 
 /// <summary>
-/// Options for configuring the Strava SDK's resilience handler, including retry behavior.
+/// Options for configuring the Strava SDK's HTTP retry and resilience behavior.
 /// </summary>
-public class StravaResilienceOptions
+public sealed class StravaResilienceOptions
 {
     /// <summary>
     /// Gets or sets the maximum number of retry attempts for transient failures.
@@ -25,7 +25,7 @@ public class StravaResilienceOptions
 
     /// <summary>
     /// Gets or sets a value indicating whether to add random jitter to retry delays.
-    /// Defaults to true.
+    /// Defaults to <see langword="true"/>.
     /// </summary>
     public bool UseJitter { get; set; } = true;
 }

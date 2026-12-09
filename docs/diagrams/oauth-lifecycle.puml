@@ -12,22 +12,22 @@ participant "Strava" as Strava #FFF1E9
 
 Athlete -> App: Connect Strava account
 App -> App: Create and persist state
-App -> OAuth: GetRequestAccessUri(scopes, state)
+App -> OAuth: GetAuthorizationUri(scopes, state)
 OAuth --> App: Authorization URL
 App -> Athlete: Redirect to Strava
 Athlete -> Strava: Authorize selected scopes
 Strava -> App: Callback with code, scope, state
 App -> App: Validate state and granted scopes
-App -> OAuth: GetTokenAsync(code)
+App -> OAuth: ExchangeCodeAsync(code, tokenKey)
 OAuth -> Strava: Exchange authorization code
 Strava --> OAuth: Access token, refresh token, expiration
-OAuth --> App: GetTokenResponse
-App -> Tokens: StoreTokenAsync(clientId, token)
+OAuth -> Tokens: StoreTokenAsync(tokenKey, token)
 Tokens -> Store: Persist complete token
+OAuth --> App: GetTokenResponse
 
-note over App, Strava: Later API request
-App -> Tokens: GetValidAccessTokenAsync(clientId)
-Tokens -> Store: GetTokenAsync(clientId)
+note over App, Strava: Later API request via strava.WithTokenKey(tokenKey)
+App -> Tokens: GetValidAccessTokenAsync(tokenKey)
+Tokens -> Store: GetTokenAsync(tokenKey)
 Store --> Tokens: OAuthToken
 alt Valid for more than five minutes
   Tokens --> App: Existing access token

@@ -12,7 +12,7 @@ A push subscription lets Strava notify your application about supported activity
 Before creating a subscription, expose a public HTTPS callback that responds to Strava's validation GET within two seconds:
 
 1. require `hub.mode=subscribe`;
-2. compare `hub.verify_token` with the secret value you will pass to `CreateSubscriptionAsync`;
+2. compare `hub.verify_token` with the secret value you will pass to `Subscriptions.CreateAsync`;
 3. return HTTP 200 with JSON containing the exact `hub.challenge` value;
 4. reject invalid validation requests.
 
@@ -43,10 +43,10 @@ The same endpoint receives event POST requests. Acknowledge valid events with HT
 
 ## Create a subscription
 
-Use an OAuth-capable registration such as `AddStravaClient` or `AddManagedStravaClient`:
+Ensure `StravaClientOptions.ClientId` and `StravaClientOptions.ClientSecret` are configured:
 
 ```csharp
-var subscriptionId = await strava.Subscriptions.CreateSubscriptionAsync(
+var subscriptionId = await strava.Subscriptions.CreateAsync(
     callbackUrl: "https://app.example.com/strava/webhook",
     verifyToken: configuration["Strava:VerifyToken"]
         ?? throw new InvalidOperationException("Configure Strava:VerifyToken."),
@@ -55,13 +55,11 @@ var subscriptionId = await strava.Subscriptions.CreateSubscriptionAsync(
 
 The callback URL can be at most 255 characters. Strava validates it before completing subscription creation. An application can have one active subscription, which receives supported events for all athletes who authorized that application.
 
-`AddStravaClientWithToken` does not provide the OAuth configuration required by the subscription service.
-
 ## List and delete subscriptions
 
 ```csharp
-IEnumerable<Subscription> subscriptions =
-    await strava.Subscriptions.ListSubscriptionsAsync(cancellationToken);
+IReadOnlyList<Subscription> subscriptions =
+    await strava.Subscriptions.ListAsync(cancellationToken);
 
 foreach (Subscription subscription in subscriptions)
 {
@@ -72,7 +70,7 @@ foreach (Subscription subscription in subscriptions)
 Delete the active subscription when replacing its callback or retiring the application:
 
 ```csharp
-await strava.Subscriptions.DeleteSubscriptionAsync(subscriptionId, cancellationToken);
+await strava.Subscriptions.DeleteAsync(subscriptionId, cancellationToken);
 ```
 
 Subscription creation, listing, and deletion authenticate with the configured OAuth client ID and secret, not an athlete access token. Event visibility still depends on each athlete's granted activity scopes. Strava recommends `activity:read` for activity webhooks; Only Me activities require `activity:read_all`.

@@ -4,15 +4,16 @@
 skinparam componentStyle rectangle
 
 actor Application
-package "Scoped services" {
+package "Singleton facade & services" {
   [IStravaClient] as Client
-  [Resource services] as Services
+  [Derived IStravaClient\n(WithAccessToken / WithTokenKey)] as Derived
+  [10 Resource services] as Services
   [IStravaHttpClient] as Http
-  [IStravaConfiguration] as Config
+  [StravaClientOptions] as ClientOpts
   [ITokenManager] as Manager
 }
-package "Singleton infrastructure" {
-  [ITokenStore] as Store
+package "Process-wide infrastructure" {
+  [ITokenStore\n(Singleton or Scoped adapter)] as Store
   [TokenRefreshCoordinator] as Coordinator
   [RateLimitState] as RateState
   [StravaResilienceOptions] as Options
@@ -22,9 +23,11 @@ package "Singleton infrastructure" {
 [Strava API] as Strava #FFF1E9
 
 Application --> Client
+Application --> Derived
+Derived --> Http : shares transport &\nrate limiters
 Client --> Services
 Services --> Http
-Services --> Config
+Services --> ClientOpts
 Http --> Manager
 Manager --> Store
 Manager --> Coordinator
@@ -32,7 +35,7 @@ Http --> Retry
 Retry --> Strava
 Retry --> RateState
 Retry ..> Options
-Services --> AuthClient: OAuth and subscriptions
+Services --> AuthClient : OAuth and subscriptions
 AuthClient --> Retry
 AuthClient --> Strava
 @enduml

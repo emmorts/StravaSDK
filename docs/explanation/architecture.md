@@ -5,48 +5,43 @@ description: How StravaSDK composes resource services, HTTP infrastructure, toke
 
 # Architecture
 
-`IStravaClient` is a thin aggregate over ten resource services. It does not contain endpoint logic. Each service translates a typed operation into a relative URL and request body, then delegates transport to the shared `IStravaHttpClient`.
+`IStravaClient` is a thread-safe, immutable facade over ten resource services, `Tokens` (`ITokenManager`), and `RateLimits` (`RateLimitState`). Each resource service translates typed operations into relative paths and request payloads, then delegates transport to a shared `IStravaHttpClient`.
 
-![StravaSDK components and dependency-injection scopes](../assets/diagrams/architecture.svg)
+![StravaSDK components and dependency-injection lifetimes](../assets/diagrams/architecture.svg)
 
-## Resource services
+## Standalone and dependency-injection setup
 
-The aggregate exposes Activities, Athletes, Clubs, Gear, OAuth, Routes, Segments, Segment Efforts, Subscriptions, and Uploads. Most data services derive from `StravaService<T>`, which supplies explicit authentication and access to the scoped HTTP client. OAuth and subscription services use the separate authentication API client because they authenticate with application credentials rather than an athlete bearer token.
+StravaSDK supports two equivalent entry points backed by the same pipeline:
 
-This split keeps resource contracts independent from transport policy. Adding an endpoint changes its service and models; retry, throttling, credential selection, and error mapping remain centralized.
+- **Standalone**: `new StravaClient(accessToken)` or `new StravaClient(StravaClientOptions)` builds its own `SocketsHttpHandler`, `StravaResilienceHandler`, `RateLimitState`, `ITokenStore` (defaulting to `MemoryTokenStore`), and `ITokenManager` without requiring DI or logging packages.
+- **Dependency injection**: `services.AddStrava(...)` registers `IStravaClient` and all ten resource services as **singletons** backed by `IHttpClientFactory`'s named `"StravaSDK"` pipeline.
 
 ## Dependency-injection lifetimes
 
 | Service | Lifetime | Consequence |
 | --- | --- | --- |
-| `IStravaClient` and resource services | Scoped | One aggregate per unit of work |
-| `IStravaHttpClient` | Scoped | Authentication and local limiter state are shared within the scope |
-| `IStravaConfiguration` | Scoped | Configuration is resolved for the current registration |
-| `ITokenManager` | Scoped | Uses the singleton coordinator and store |
-| `ITokenStore` | Singleton | Default memory store is process-wide; custom stores should be safe for singleton use |
-| `TokenRefreshCoordinator` | Singleton | Coalesces refresh work across scopes in one process |
+| `IStravaClient` and all 10 resource services | Singleton | Safe to inject into controllers, minimal APIs, and `BackgroundService`s |
+| `IStravaHttpClient` | Singleton | Resolves an `HttpClient` per request via `IHttpClientFactory`; shares local rate limiters |
+| `StravaClientOptions` | Singleton | Validated options snapshot resolved from `IOptions<StravaClientOptions>` |
+| `ITokenManager` | Singleton | Coordinates refresh and failure caching across the process |
+| `ITokenStore` | Singleton (or adapted Scoped/Transient) | `UseTokenStore<T>(ServiceLifetime.Scoped)` wraps scoped stores with `IServiceScopeFactory` |
+| `TokenRefreshCoordinator` | Singleton | Coalesces refresh work per key across concurrent callers |
 | `RateLimitState` | Singleton | Shares the latest parsed server rate-limit headers |
-| `StravaResilienceOptions` | Singleton | Retry options are captured once when resolved |
-| `StravaResilienceHandler` | Transient | Registered in the typed HTTP client pipelines |
+| `StravaResilienceOptions` | Singleton | Retry options captured from `StravaClientOptions.Resilience` |
+| `StravaResilienceHandler` | Transient | Registered in the named `"StravaSDK"` `HttpClient` pipeline |
 
-Use a scope for each request or unit of work. Do not register the aggregate as a singleton: explicit tokens and one-shot tokens would leak across consumers.
+## Derived clients without shared-state mutation
+
+`WithAccessToken(token)` and `WithTokenKey(key)` return lightweight derived `IStravaClient` instances bound to an immutable `StravaAuthContext`. Derived clients share the parent's `HttpClient` provider, local fixed-window rate limiters, `RateLimits`, and `Tokens` without mutating the parent client or any sibling client.
 
 ## HTTP infrastructure
 
-`StravaHttpClient` owns request URLs, bearer-token selection, local fixed-window limiters, response streaming, and JSON deserialization. The typed `HttpClient` pipeline contains `StravaResilienceHandler`, which owns retry behavior and records server rate-limit headers.
+`StravaHttpClient` owns request URL resolution, bearer-token selection, local fixed-window limiters, raw string/stream reading, and resilient JSON deserialization. Its `HttpClient` pipeline runs `StravaResilienceHandler`, which owns retry behavior and updates `RateLimitState`.
 
-`AuthenticationApiClient` handles OAuth token and push-subscription calls. It uses the same resilience handler but does not run the data client's athlete-token selection.
+`AuthenticationApiClient` handles OAuth token and push-subscription calls. It uses the same resilience handler without the data client's athlete bearer-token resolution.
 
 ## Token management
 
-Managed registrations connect the HTTP client to `ITokenManager` and `ITokenStore`. The store persists complete `OAuthToken` values. The manager implements freshness checks, forced refresh, concurrent refresh coalescing, terminal-failure handling, and protection against stale refresh results overwriting newer tokens.
+Managed token lookup connects `StravaHttpClient` to `ITokenManager` and `ITokenStore`. The store persists complete `OAuthToken` values (with `ExpiresAt` as a UTC `DateTimeOffset`). The manager implements freshness checks, forced refresh, concurrent refresh coalescing, terminal-failure handling, and protection against stale refresh results overwriting newer tokens.
 
-The default `MemoryTokenStore` is intentionally simple and process-local. Persistent applications replace that single abstraction without changing resource services.
-
-## Design constraints
-
-- The standard managed HTTP client uses the OAuth client ID as its token-store key. It is not a multi-athlete key selector.
-- Explicit authentication applies to the whole scope, not one service.
-- Streamed request bodies cannot be replayed safely, so uploads bypass retries.
-- Absolute URLs are restricted to the configured API host or `www.strava.com` to prevent credential disclosure.
-- The library wraps Strava's API; [Strava's reference](https://developers.strava.com/docs/reference/) remains authoritative for endpoint availability, scopes, and service-side behavior.
+The default `MemoryTokenStore` is intentionally simple and process-local. Production applications call `.UseTokenStore<T>()` (or set `options.TokenStore`) without changing any resource service calls.

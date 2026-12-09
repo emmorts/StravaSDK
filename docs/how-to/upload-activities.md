@@ -1,13 +1,13 @@
 ---
 title: Upload an activity file
-description: Upload FIT, TCX, GPX, or JSON activity data and poll Strava until processing completes.
+description: Upload FIT, TCX, GPX, or JSON activity data and wait for Strava processing to complete.
 ---
 
 # Upload an activity file
 
-Uploading creates a processing job, not necessarily a completed activity. Poll the upload until Strava supplies an activity ID or an error.
+Uploading creates a processing job, not necessarily an immediately completed activity. Use `CreateAndWaitAsync` to upload and poll until Strava assigns an activity ID, or call `CreateAsync` and `WaitForCompletionAsync` separately.
 
-## Upload a file
+## Upload and wait for completion
 
 ```csharp
 using StravaSDK.Uploads.Models;
@@ -25,47 +25,32 @@ var request = new CreateUploadRequest
     ExternalId = "quickstart-morning-ride-2026-12-08"
 };
 
-Upload? upload = await strava.Uploads.CreateUploadAsync(request, cancellationToken);
+Upload completed = await strava.Uploads.CreateAndWaitAsync(
+    request,
+    pollInterval: TimeSpan.FromSeconds(2),
+    timeout: TimeSpan.FromSeconds(60),
+    cancellationToken: cancellationToken);
 
-if (upload is null)
-{
-    throw new InvalidOperationException("Strava returned an empty upload response.");
-}
+Console.WriteLine($"Created activity {completed.ActivityId}");
 ```
 
 The access token needs `activity:write`. `File` and a non-empty `FileName` are required. Supported `DataType` values are `Fit`, `FitGz`, `Tcx`, `TcxGz`, `Gpx`, `GpxGz`, and `Json`.
 
 `SportType` uses Strava's case-sensitive PascalCase sport names, such as `Ride`, `Run`, or `GravelRide`. It overrides sport detection from the file and takes precedence over the legacy `ActivityType` property. Visibility accepts `followers_only` or `only_me`. Activity tags cannot be combined with `Commute` in one request.
 
-Keep the stream readable until the upload call completes. To retry an upload, open a new stream at the beginning of the file.
+`CreateAndWaitAsync` throws `StravaException` if Strava reports an upload processing `Error`, and `TimeoutException` if processing does not complete within `timeout`. A timeout means the local wait ended, not that Strava cancelled processing—reconcile via `GetAsync(upload.Id)` before re-uploading the same file.
 
-## Poll for processing
-
-Use the returned upload ID to check progress with a bounded delay:
+## Upload and poll separately
 
 ```csharp
-for (var attempt = 0; attempt < 30; attempt++)
-{
-    if (upload.ActivityId is long activityId)
-    {
-        Console.WriteLine($"Created activity {activityId}");
-        return;
-    }
-
-    if (!string.IsNullOrWhiteSpace(upload.Error))
-    {
-        throw new InvalidOperationException($"Strava could not process the upload: {upload.Error}");
-    }
-
-    await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
-    upload = await strava.Uploads.GetUploadAsync(upload.Id, cancellationToken)
-        ?? throw new InvalidOperationException("Strava returned an empty upload status response.");
-}
-
-throw new TimeoutException("The upload was still processing after 60 seconds.");
+Upload accepted = await strava.Uploads.CreateAsync(request, cancellationToken);
+// Persist accepted.Id or enqueue background polling...
+Upload completed = await strava.Uploads.WaitForCompletionAsync(
+    accepted.Id,
+    cancellationToken: cancellationToken);
 ```
 
-A timeout from this loop means the local wait ended, not that Strava cancelled processing. Reconcile the upload later instead of immediately uploading the same file again.
+Keep the stream readable until `CreateAsync` completes. To retry an upload, open a new stream at the beginning of the file.
 
 ## Retry and rate-limit behavior
 

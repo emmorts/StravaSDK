@@ -1,6 +1,5 @@
 using Moq;
 using StravaSDK.Clients;
-using StravaSDK.Configuration;
 using StravaSDK.Gear;
 using StravaSDK.Gear.Models;
 
@@ -16,11 +15,11 @@ public class GearServiceTests
     public void Setup()
     {
         _mockHttpClient = new Mock<IStravaHttpClient>();
-        _gearService = new GearService(Mock.Of<IStravaConfiguration>(), _mockHttpClient.Object);
+        _gearService = new GearService(_mockHttpClient.Object);
     }
 
     [Test]
-    public async Task GetGearAsync_WithValidId_CallsCorrectUrl()
+    public async Task GetAsync_WithValidId_CallsCorrectUrl()
     {
         const string gearId = "b123456";
         var expectedUrl = $"gear/{gearId}";
@@ -28,18 +27,17 @@ public class GearServiceTests
         _mockHttpClient.Setup(c => c.GetAsync<DetailedGear>(expectedUrl, It.IsAny<CancellationToken>()))
                        .ReturnsAsync(gear);
 
-        var result = await _gearService.GetGearAsync(gearId, CancellationToken.None);
+        var result = await _gearService.GetAsync(gearId);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result!.Id, Is.EqualTo(gearId));
+        Assert.That(result.Id, Is.EqualTo(gearId));
         Assert.That(result.BrandName, Is.EqualTo("BMC"));
         _mockHttpClient.Verify(c => c.GetAsync<DetailedGear>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
-    public void GetGearAsync_WithEmptyId_ThrowsArgumentException()
+    public void GetAsync_WithEmptyId_ThrowsArgumentException()
     {
         Assert.ThrowsAsync<ArgumentException>(() =>
-            _gearService.GetGearAsync(" ", CancellationToken.None));
+            _gearService.GetAsync(" "));
     }
 }

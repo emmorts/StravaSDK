@@ -6,33 +6,6 @@
 public interface IStravaHttpClient : IAsyncDisposable, IDisposable
 {
     /// <summary>
-    /// Sets the access token for all subsequent requests.
-    /// </summary>
-    /// <param name="accessToken">The access token to set.</param>
-    void SetAccessToken(string accessToken);
-    
-    /// <summary>
-    /// Sets the access token for the next request only.
-    /// </summary>
-    /// <param name="accessToken">The access token to set.</param>
-    void SetAccessTokenForNextRequest(string accessToken);
-    
-    /// <summary>
-    /// Configures rate limiting for the client.
-    /// </summary>
-    /// <param name="requestsPerFifteenMinutes">The number of requests allowed per 15 minutes.</param>
-    /// <param name="requestsPerDay">The number of requests allowed per day.</param>
-    void AddRateLimiter(int requestsPerFifteenMinutes, int requestsPerDay);
-    
-    /// <summary>
-    /// Manually refreshes the access token using the configured refresh token.
-    /// </summary>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The new access token.</returns>
-    /// <exception cref="InvalidOperationException">Thrown when token refresh is not supported by the current configuration.</exception>
-    Task<string> RefreshTokenAsync(CancellationToken cancellationToken = default);
-    
-    /// <summary>
     /// Sends a GET request and deserializes the JSON response.
     /// </summary>
     /// <typeparam name="TResult">The response payload type.</typeparam>
@@ -41,6 +14,15 @@ public interface IStravaHttpClient : IAsyncDisposable, IDisposable
     /// <returns>The deserialized response, or <c>null</c> for an empty body or <c>204 No Content</c>.</returns>
     /// <exception cref="StravaSDK.Clients.Exceptions.StravaHttpException">Thrown when Strava returns an error status code.</exception>
     Task<TResult?> GetAsync<TResult>(string url, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sends a GET request and returns the raw response body as a string without JSON deserialization.
+    /// </summary>
+    /// <param name="url">The request path, relative to the configured Strava API base URL, or an absolute Strava URL.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The response body as a string, or <see cref="string.Empty"/> for <c>204 No Content</c>.</returns>
+    /// <exception cref="StravaSDK.Clients.Exceptions.StravaHttpException">Thrown when Strava returns an error status code.</exception>
+    Task<string> GetStringAsync(string url, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sends a GET request and returns the response body as a stream.
