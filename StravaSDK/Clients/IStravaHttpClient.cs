@@ -35,28 +35,6 @@ public interface IStravaHttpClient : IAsyncDisposable, IDisposable
     Task<Stream> GetStreamAsync(string url, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sends a POST request without a body and returns the raw HTTP response.
-    /// The caller owns the returned response and must dispose it.
-    /// </summary>
-    /// <param name="url">The request path, relative to the configured Strava API base URL, or an absolute Strava URL.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The HTTP response.</returns>
-    /// <exception cref="StravaSDK.Clients.Exceptions.StravaHttpException">Thrown when Strava returns an error status code.</exception>
-    Task<HttpResponseMessage> PostAsync(string url, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Sends a POST request with a JSON-serialized body and returns the raw HTTP response.
-    /// The caller owns the returned response and must dispose it.
-    /// </summary>
-    /// <typeparam name="TValue">The request body type.</typeparam>
-    /// <param name="url">The request path, relative to the configured Strava API base URL, or an absolute Strava URL.</param>
-    /// <param name="value">The body to serialize; when <c>null</c>, the request has no content.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The HTTP response.</returns>
-    /// <exception cref="StravaSDK.Clients.Exceptions.StravaHttpException">Thrown when Strava returns an error status code.</exception>
-    Task<HttpResponseMessage> PostAsync<TValue>(string url, TValue value, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Sends a POST request without a body and deserializes the JSON response.
     /// </summary>
     /// <typeparam name="TResult">The response payload type.</typeparam>

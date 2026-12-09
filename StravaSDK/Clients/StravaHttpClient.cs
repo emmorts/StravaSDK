@@ -159,26 +159,21 @@ public sealed class StravaHttpClient : IStravaHttpClient
     }
 
     /// <inheritdoc />
-    public Task<HttpResponseMessage> PostAsync(string path, CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Post, GetUrl(path), null, HttpCompletionOption.ResponseContentRead, cancellationToken);
-
-    /// <inheritdoc />
-    public Task<HttpResponseMessage> PostAsync<TValue>(string path, TValue? value, CancellationToken cancellationToken = default)
-    {
-        HttpContent? content = value is not null
-            ? JsonContent.Create(value, mediaType: null, StravaJsonOptions.Default)
-            : null;
-        return SendAsync(HttpMethod.Post, GetUrl(path), content, HttpCompletionOption.ResponseContentRead, cancellationToken);
-    }
-
-    /// <inheritdoc />
     public Task<TResult?> PostAsync<TResult>(string path, CancellationToken cancellationToken = default) =>
         PostAsync<object, TResult>(path, null, cancellationToken);
 
     /// <inheritdoc />
     public async Task<TResult?> PostAsync<TValue, TResult>(string path, TValue? value, CancellationToken cancellationToken = default)
     {
-        using var response = await PostAsync(path, value, cancellationToken).ConfigureAwait(false);
+        HttpContent? content = value is not null
+            ? JsonContent.Create(value, mediaType: null, StravaJsonOptions.Default)
+            : null;
+        using var response = await SendAsync(
+            HttpMethod.Post,
+            GetUrl(path),
+            content,
+            HttpCompletionOption.ResponseContentRead,
+            cancellationToken).ConfigureAwait(false);
         return await ReadFromJsonAsync<TResult>(response.Content, cancellationToken).ConfigureAwait(false);
     }
 

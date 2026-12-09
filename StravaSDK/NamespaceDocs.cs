@@ -64,7 +64,7 @@ namespace StravaSDK.Clubs.Models
 
 namespace StravaSDK.Common
 {
-    /// <summary>Contains shared coordinates, resource states, fault models, and argument-validation helpers.</summary>
+    /// <summary>Contains shared coordinates, resource states, and fault models.</summary>
     internal static class NamespaceDoc { }
 }
 

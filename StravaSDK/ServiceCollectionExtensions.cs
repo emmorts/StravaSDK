@@ -94,6 +94,8 @@ public static class ServiceCollectionExtensions
     private static StravaBuilder AddStravaCore(this IServiceCollection services)
     {
         services.AddOptions<StravaClientOptions>();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<StravaClientOptions>, StravaClientOptionsValidator>());
 
         services.TryAddSingleton(sp =>
         {

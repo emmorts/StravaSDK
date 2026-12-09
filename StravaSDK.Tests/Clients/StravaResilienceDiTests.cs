@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using StravaSDK.Clients;
 
 namespace StravaSDK.Tests.Clients;
@@ -65,5 +66,20 @@ public class StravaResilienceDiTests
         var options = provider.GetRequiredService<StravaResilienceOptions>();
 
         Assert.That(options.MaxRetryAttempts, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void AddStrava_RegistersIValidateOptionsForInvalidOptions()
+    {
+        var services = new ServiceCollection();
+        services.AddStrava(options =>
+        {
+            options.ApiBaseUrl = "not-a-url";
+        });
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.Throws<OptionsValidationException>(() =>
+            _ = provider.GetRequiredService<IOptions<StravaClientOptions>>().Value);
     }
 }

@@ -61,7 +61,7 @@ Only Me activities require `activity:read_all`; Everyone and Followers activitie
 | --- | --- | --- |
 | `GetAsync` | Get one segment | Returns detailed segment representation |
 | `GetStreamsAsync` | Get segment time series | Only distance, latitude/longitude, and altitude |
-| `ExploreAsync` | Find segments in bounds | Four decimal bounds; activity type `running` or `riding`; categories 0–5 |
+| `ExploreAsync` | Find segments in bounds | `Coordinates` `southWest`/`northEast` (or `ExploreSegmentsRequest`); activity type `running` or `riding`; categories 0–5 |
 | `ListStarredAsync` | List current athlete's starred segments | `page=1`, `perPage=30` |
 | `StarAsync` | Star or unstar a segment | Form encoded; requires `profile:write` |
 

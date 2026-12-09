@@ -1,4 +1,5 @@
 using StravaSDK.Activities.Models;
+using StravaSDK.Common;
 using StravaSDK.Segments.Models;
 
 namespace StravaSDK.Segments;
@@ -30,16 +31,30 @@ public interface ISegmentService
     /// <summary>
     /// Returns the top 10 segments matching the given criteria. Requires the <c>read_all</c> scope.
     /// </summary>
-    /// <param name="bounds">The search area as four comma-separated decimal degrees: southwest latitude, southwest longitude, northeast latitude, northeast longitude.</param>
+    /// <param name="request">The segment exploration bounds and filter criteria.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The segments matching the criteria.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> or its coordinates are <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <see cref="ExploreSegmentsRequest.ActivityType"/> is neither <c>running</c> nor <c>riding</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when coordinates or climb categories are outside the valid range.</exception>
+    Task<ExploreSegmentsResponse> ExploreAsync(ExploreSegmentsRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the top 10 segments within the specified bounding box. Requires the <c>read_all</c> scope.
+    /// </summary>
+    /// <param name="southWest">The southwest corner of the search area.</param>
+    /// <param name="northEast">The northeast corner of the search area.</param>
     /// <param name="activityType">The desired activity type, either <c>running</c> or <c>riding</c>. When <see langword="null"/> or empty, results for all activity types are returned.</param>
     /// <param name="minCat">The minimum climb category to include, from 0 to 5. 0 = uncategorized, 1 = Category 4, 2 = Category 3, 3 = Category 2, 4 = Category 1, 5 = Hors Catégorie.</param>
     /// <param name="maxCat">The maximum climb category to include, from 0 to 5. 0 = uncategorized, 1 = Category 4, 2 = Category 3, 3 = Category 2, 4 = Category 1, 5 = Hors Catégorie.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The segments matching the criteria.</returns>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="bounds"/> is not four comma-separated decimal numbers, or when <paramref name="activityType"/> is neither <c>running</c> nor <c>riding</c>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="minCat"/> or <paramref name="maxCat"/> is outside the range 0 to 5.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="southWest"/> or <paramref name="northEast"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="activityType"/> is neither <c>running</c> nor <c>riding</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when coordinates or climb categories are outside the valid range.</exception>
     Task<ExploreSegmentsResponse> ExploreAsync(
-        string bounds,
+        Coordinates southWest,
+        Coordinates northEast,
         string? activityType = null,
         int? minCat = null,
         int? maxCat = null,

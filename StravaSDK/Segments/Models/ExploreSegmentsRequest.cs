@@ -1,34 +1,36 @@
 using System.Text.Json.Serialization;
+using StravaSDK.Common;
 
 namespace StravaSDK.Segments.Models;
 
 /// <summary>
-/// Request model for exploring segments.
+/// Request parameters for exploring top Strava segments within a geographic bounding box.
 /// </summary>
 public record ExploreSegmentsRequest
 {
     /// <summary>
-    /// The search area as four comma-separated decimal degrees: southwest latitude, southwest longitude, northeast latitude, northeast longitude.
+    /// The southwest corner of the search bounding box.
     /// </summary>
-    [JsonPropertyName("bounds")]
-    public required string Bounds { get; init; }
+    public required Coordinates SouthWest { get; init; }
+
+    /// <summary>
+    /// The northeast corner of the search bounding box.
+    /// </summary>
+    public required Coordinates NorthEast { get; init; }
 
     /// <summary>
     /// The desired activity type, either <c>running</c> or <c>riding</c>.
     /// </summary>
-    [JsonPropertyName("activity_type")]
     public string? ActivityType { get; init; }
 
     /// <summary>
     /// The minimum climb category to include, from 0 to 5. 0 = uncategorized, 1 = Category 4, 2 = Category 3, 3 = Category 2, 4 = Category 1, 5 = Hors Catégorie.
     /// </summary>
-    [JsonPropertyName("min_cat")]
     public int? MinCat { get; init; }
 
     /// <summary>
     /// The maximum climb category to include, from 0 to 5. 0 = uncategorized, 1 = Category 4, 2 = Category 3, 3 = Category 2, 4 = Category 1, 5 = Hors Catégorie.
     /// </summary>
-    [JsonPropertyName("max_cat")]
     public int? MaxCat { get; init; }
 }
 

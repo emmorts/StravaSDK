@@ -35,5 +35,7 @@ All notable changes to this project will be documented in this file.
 | Return types & nullability | Nullable `T?` on single-item calls; mixed `IList<T>?`, `T[]`, `IEnumerable<T>` on list calls | Non-null `T` on single-item calls (throws `StravaException` on unexpected empty body); `IReadOnlyList<T>` on list calls (empty list on 204/empty) |
 | Optional parameters | `GetActivityAsync(id, bool? includeAllEfforts)`, `OAuth`/`Subscription` methods requiring `CancellationToken` | `includeAllEfforts = null` and `CancellationToken cancellationToken = default` everywhere |
 | `StravaResilienceOptions` namespace | `StravaSDK.Clients.StravaResilienceOptions` | `StravaSDK.StravaResilienceOptions` |
-| `IStravaHttpClient` | Exposed `SetAccessToken`, `SetAccessTokenForNextRequest`, `AddRateLimiter`, `RefreshTokenAsync` | Removed mutable methods; added `GetStringAsync` |
+| `IStravaHttpClient` | Exposed `SetAccessToken`, `SetAccessTokenForNextRequest`, `AddRateLimiter`, `RefreshTokenAsync`, and raw `PostAsync` returning `HttpResponseMessage` | Removed mutable and raw-response methods; added `GetStringAsync` |
+| `ISegmentService.ExploreAsync` | Accepted raw comma-separated `string bounds` | Accepts typed `Coordinates southWest, Coordinates northEast` or `ExploreSegmentsRequest` |
+| `ValidationHelper` | Public class in `StravaSDK.Common` | Made `internal` |
 | `StravaException` | `abstract` with `protected` constructors | Concrete class with `public` constructors |

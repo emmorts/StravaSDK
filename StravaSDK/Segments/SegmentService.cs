@@ -39,48 +39,92 @@ public sealed class SegmentService(IStravaHttpClient httpClient) : ISegmentServi
 
     /// <inheritdoc />
     public async Task<ExploreSegmentsResponse> ExploreAsync(
-        string bounds,
-        string? activityType = null,
-        int? minCat = null,
-        int? maxCat = null,
+        ExploreSegmentsRequest request,
         CancellationToken cancellationToken = default)
     {
-        ValidationHelper.ValidateBoundsFormat(bounds, nameof(bounds));
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.SouthWest);
+        ArgumentNullException.ThrowIfNull(request.NorthEast);
 
-        if (minCat.HasValue)
+        ValidateCoordinates(request.SouthWest, nameof(request.SouthWest));
+        ValidateCoordinates(request.NorthEast, nameof(request.NorthEast));
+
+        if (request.MinCat.HasValue)
         {
-            ValidationHelper.ValidateRange(minCat.Value, 0, 5, nameof(minCat));
+            ValidationHelper.ValidateRange(request.MinCat.Value, 0, 5, nameof(request.MinCat));
         }
 
-        if (maxCat.HasValue)
+        if (request.MaxCat.HasValue)
         {
-            ValidationHelper.ValidateRange(maxCat.Value, 0, 5, nameof(maxCat));
+            ValidationHelper.ValidateRange(request.MaxCat.Value, 0, 5, nameof(request.MaxCat));
         }
 
-        if (!string.IsNullOrEmpty(activityType) && activityType != "running" && activityType != "riding")
+        if (!string.IsNullOrEmpty(request.ActivityType) &&
+            request.ActivityType != "running" &&
+            request.ActivityType != "riding")
         {
-            throw new ArgumentException("Activity type must be 'running' or 'riding'.", nameof(activityType));
+            throw new ArgumentException("Activity type must be 'running' or 'riding'.", nameof(request.ActivityType));
         }
 
+        var bounds = FormattableString.Invariant(
+            $"{request.SouthWest.Latitude},{request.SouthWest.Longitude},{request.NorthEast.Latitude},{request.NorthEast.Longitude}");
         var url = $"segments/explore?bounds={bounds}";
 
-        if (!string.IsNullOrEmpty(activityType))
+        if (!string.IsNullOrEmpty(request.ActivityType))
         {
-            url += $"&activity_type={activityType}";
+            url += $"&activity_type={request.ActivityType}";
         }
 
-        if (minCat.HasValue)
+        if (request.MinCat.HasValue)
         {
-            url += $"&min_cat={minCat}";
+            url += $"&min_cat={request.MinCat}";
         }
 
-        if (maxCat.HasValue)
+        if (request.MaxCat.HasValue)
         {
-            url += $"&max_cat={maxCat}";
+            url += $"&max_cat={request.MaxCat}";
         }
 
         var response = await _httpClient.GetAsync<ExploreSegmentsResponse>(url, cancellationToken).ConfigureAwait(false);
         return StravaResponseGuard.Require(response, nameof(ExploreAsync));
+    }
+
+    /// <inheritdoc />
+    public Task<ExploreSegmentsResponse> ExploreAsync(
+        Coordinates southWest,
+        Coordinates northEast,
+        string? activityType = null,
+        int? minCat = null,
+        int? maxCat = null,
+        CancellationToken cancellationToken = default) =>
+        ExploreAsync(
+            new ExploreSegmentsRequest
+            {
+                SouthWest = southWest,
+                NorthEast = northEast,
+                ActivityType = activityType,
+                MinCat = minCat,
+                MaxCat = maxCat
+            },
+            cancellationToken);
+
+    private static void ValidateCoordinates(Coordinates coordinates, string paramName)
+    {
+        if (coordinates.Latitude is < -90m or > 90m)
+        {
+            throw new ArgumentOutOfRangeException(
+                paramName,
+                coordinates.Latitude,
+                "Latitude must be between -90 and 90 degrees.");
+        }
+
+        if (coordinates.Longitude is < -180m or > 180m)
+        {
+            throw new ArgumentOutOfRangeException(
+                paramName,
+                coordinates.Longitude,
+                "Longitude must be between -180 and 180 degrees.");
+        }
     }
 
     /// <inheritdoc />
