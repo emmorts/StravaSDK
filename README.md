@@ -86,7 +86,7 @@ The build compiles the library, generates API Markdown, renders branded PlantUML
 
 ## Contribute
 
-See [the documentation contributor guide](docs/contributing/documentation.md) for the site layout and checks. Library changes should include XML comments for every public API and updates to affected guides.
+See [the documentation contributor guide](https://emmorts.github.io/StravaSDK/contributing/documentation/) for the site layout and checks. Library changes should include XML comments for every public API and updates to affected guides.
 
 ## License
 
