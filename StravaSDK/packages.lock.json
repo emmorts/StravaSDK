@@ -33,9 +33,9 @@
       },
       "System.Threading.RateLimiting": {
         "type": "Direct",
-        "requested": "[10.0.9, )",
-        "resolved": "10.0.9",
-        "contentHash": "VgZO8VEK/bX89MGJS3SQ0IhGfM8tMnCBIoXuKqTQ/jB7L3phQY2mKUdg6/W1LtIZkkE6EC0EjEowGbk5VFgH8Q=="
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "5yhfdxpsFqkrN6M1qVwls1XhbGsbq5QhHrs0v+fIqWixSMOvIAJ45kX4C4qfd4tioW0J2tcqTr/JD7LffetI2g=="
       },
       "Microsoft.Extensions.Configuration": {
         "type": "Transitive",
