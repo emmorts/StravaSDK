@@ -144,6 +144,7 @@ public static class ServiceCollectionExtensions
             var options = sp.GetRequiredService<StravaClientOptions>();
             var tokenManager = sp.GetRequiredService<ITokenManager>();
             var tokenStore = sp.GetRequiredService<ITokenStore>();
+            var rateLimitState = sp.GetRequiredService<RateLimitState>();
             return new StravaHttpClient(
                 () => httpClientFactory.CreateClient(HttpClientName),
                 ownsHttpClient: false,
@@ -151,7 +152,8 @@ public static class ServiceCollectionExtensions
                 logger,
                 tokenManager,
                 tokenStore,
-                options);
+                options,
+                rateLimitState);
         });
 
         services.TryAddSingleton<IStravaClient>(sp =>

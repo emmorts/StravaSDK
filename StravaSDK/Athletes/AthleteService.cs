@@ -2,6 +2,7 @@
 using StravaSDK.Activities.Models;
 using StravaSDK.Athletes.Models;
 using StravaSDK.Clients;
+using StravaSDK.Common;
 
 namespace StravaSDK.Athletes;
 
@@ -30,6 +31,7 @@ public sealed class AthleteService(IStravaHttpClient httpClient) : IAthleteServi
     /// <inheritdoc />
     public async Task<ActivityStats> GetStatsAsync(long athleteId, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(athleteId, nameof(athleteId));
         var stats = await _httpClient.GetAsync<ActivityStats>($"athletes/{athleteId}/stats", cancellationToken).ConfigureAwait(false);
         return StravaResponseGuard.Require(stats, nameof(GetStatsAsync));
     }

@@ -1,4 +1,3 @@
-using System.Web;
 using Moq;
 using StravaSDK.Clients;
 using StravaSDK.Subscriptions;
@@ -31,7 +30,8 @@ public class SubscriptionServiceTests
     {
         const string callbackUrl = "https://myapp.com/strava-webhook";
         const string verifyToken = "my_secret_token";
-        var expectedUrl = $"push_subscriptions?client_id={_options.ClientId}&client_secret={_options.ClientSecret}&callback_url={HttpUtility.UrlEncode(callbackUrl)}&verify_token={verifyToken}";
+        var expectedUrl =
+            $"push_subscriptions?client_id={Uri.EscapeDataString(_options.ClientId!)}&client_secret={Uri.EscapeDataString(_options.ClientSecret!)}&callback_url={Uri.EscapeDataString(callbackUrl)}&verify_token={Uri.EscapeDataString(verifyToken)}";
         var response = new Subscription { Id = 12345 };
 
         _mockHttpClient
@@ -47,7 +47,8 @@ public class SubscriptionServiceTests
     [Test]
     public async Task ListAsync_BuildsCorrectUrl()
     {
-        var expectedUrl = $"push_subscriptions?client_id={_options.ClientId}&client_secret={_options.ClientSecret}";
+        var expectedUrl =
+            $"push_subscriptions?client_id={Uri.EscapeDataString(_options.ClientId!)}&client_secret={Uri.EscapeDataString(_options.ClientSecret!)}";
         var response = new List<Subscription> { new() { Id = 1 } };
 
         _mockHttpClient
@@ -64,7 +65,8 @@ public class SubscriptionServiceTests
     public async Task DeleteAsync_WithValidId_BuildsCorrectUrl()
     {
         const int subscriptionId = 54321;
-        var expectedUrl = $"push_subscriptions/{subscriptionId}?client_id={_options.ClientId}&client_secret={_options.ClientSecret}";
+        var expectedUrl =
+            $"push_subscriptions/{subscriptionId}?client_id={Uri.EscapeDataString(_options.ClientId!)}&client_secret={Uri.EscapeDataString(_options.ClientSecret!)}";
 
         _mockHttpClient
             .Setup(c => c.DeleteAsync(expectedUrl, It.IsAny<CancellationToken>()))
@@ -73,6 +75,12 @@ public class SubscriptionServiceTests
         await _subscriptionService.DeleteAsync(subscriptionId);
 
         _mockHttpClient.Verify(c => c.DeleteAsync(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public void DeleteAsync_WithNonPositiveId_ThrowsArgumentOutOfRangeException()
+    {
+        Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _subscriptionService.DeleteAsync(0));
     }
 
     [Test]

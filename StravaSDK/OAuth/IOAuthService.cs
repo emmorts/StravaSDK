@@ -43,7 +43,7 @@ public interface IOAuthService
     /// <returns>
     /// A refresh token, access token, and access token expiration issued upon successful authorization.
     /// </returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="code"/> is <see langword="null"/> or empty.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="code"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="InvalidOperationException">Thrown when OAuth client credentials are not configured.</exception>
     /// <exception cref="Exceptions.StravaTokenException">Thrown when Strava returns an empty response.</exception>
     /// <exception cref="StravaSDK.Clients.Exceptions.StravaHttpException">Thrown when Strava returns an error status code.</exception>
@@ -59,7 +59,7 @@ public interface IOAuthService
     /// <param name="refreshToken">The refresh token previously issued by Strava.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A newly issued access token, refresh token, and expiration time.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="refreshToken"/> is <see langword="null"/> or empty.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="refreshToken"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="InvalidOperationException">Thrown when OAuth client credentials are not configured.</exception>
     /// <exception cref="Exceptions.StravaTokenException">Thrown when Strava returns an empty response.</exception>
     /// <exception cref="StravaSDK.Clients.Exceptions.StravaHttpException">Thrown when Strava returns an error status code.</exception>
@@ -71,7 +71,7 @@ public interface IOAuthService
     /// <param name="token">The access token or refresh token to revoke.</param>
     /// <param name="isRefreshToken"><see langword="true"/> when <paramref name="token"/> is a refresh token.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="token"/> is <see langword="null"/> or empty.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="token"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="InvalidOperationException">Thrown when OAuth client credentials are not configured.</exception>
     /// <exception cref="StravaSDK.Clients.Exceptions.StravaHttpException">Thrown when Strava returns an error status code.</exception>
     /// <remarks>
@@ -84,7 +84,7 @@ public interface IOAuthService
     /// </summary>
     /// <param name="accessToken">The access token to revoke.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="accessToken"/> is <see langword="null"/> or empty.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="accessToken"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="StravaSDK.Clients.Exceptions.StravaHttpException">Thrown when Strava returns an error status code.</exception>
     /// <remarks>
     /// Prefer <see cref="RevokeTokenAsync"/>; this endpoint is supported only until June 1, 2027.

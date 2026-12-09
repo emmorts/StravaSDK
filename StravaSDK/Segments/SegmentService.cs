@@ -28,6 +28,7 @@ public sealed class SegmentService(IStravaHttpClient httpClient) : ISegmentServi
         IEnumerable<StreamType> keys,
         CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
         var validatedKeys = StreamHelper.ValidateAndCreateStreamRequest(keys, "segment");
         var keyString = string.Join(",", validatedKeys.Select(x => x.ToQueryString()));
         var url = $"segments/{id}/streams?keys={keyString}&key_by_type=true";
@@ -88,6 +89,7 @@ public sealed class SegmentService(IStravaHttpClient httpClient) : ISegmentServi
         int perPage = 30,
         CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidatePaginationParameters(page, perPage);
         var url = $"segments/starred?page={page}&per_page={perPage}";
         return await _httpClient.GetAsync<List<SummarySegment>>(url, cancellationToken).ConfigureAwait(false) ?? [];
     }
@@ -95,6 +97,7 @@ public sealed class SegmentService(IStravaHttpClient httpClient) : ISegmentServi
     /// <inheritdoc />
     public async Task<StarSegmentResponse> StarAsync(long id, bool starred, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
         using var content = new FormUrlEncodedContent(
             [new KeyValuePair<string, string>("starred", starred ? "true" : "false")]);
         var response = await _httpClient.PutAsync<StarSegmentResponse>($"segments/{id}/starred", content, cancellationToken).ConfigureAwait(false);

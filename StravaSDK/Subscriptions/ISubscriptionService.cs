@@ -18,7 +18,7 @@ public interface ISubscriptionService
     /// <param name="verifyToken">A client-chosen string included in the validation request Strava makes to <paramref name="callbackUrl"/>.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The identifier of the newly created subscription.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="callbackUrl"/> or <paramref name="verifyToken"/> is <see langword="null"/> or empty.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="callbackUrl"/> or <paramref name="verifyToken"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="InvalidOperationException">Thrown when OAuth client credentials are not configured.</exception>
     /// <exception cref="StravaSDK.Subscriptions.Exceptions.SubscriptionException">Thrown when Strava returns no subscription in its response.</exception>
     Task<int> CreateAsync(string callbackUrl, string verifyToken, CancellationToken cancellationToken = default);

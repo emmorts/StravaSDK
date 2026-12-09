@@ -43,6 +43,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
     /// <param name="tokenManager">Optional token manager used to obtain and refresh access tokens.</param>
     /// <param name="tokenStore">Optional token store kept in sync with the token manager.</param>
     /// <param name="options">Optional client options; supplies the API base URL, rate limits, and authentication source.</param>
+    /// <param name="rateLimitState">Optional rate-limit state updated from Strava response headers.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="httpClient"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when the configured API base URL is not an absolute HTTP or HTTPS URL.</exception>
     public StravaHttpClient(
@@ -50,7 +51,8 @@ public sealed class StravaHttpClient : IStravaHttpClient
         ILogger<StravaHttpClient>? logger = null,
         ITokenManager? tokenManager = null,
         ITokenStore? tokenStore = null,
-        StravaClientOptions? options = null)
+        StravaClientOptions? options = null,
+        RateLimitState? rateLimitState = null)
         : this(
             new StravaHttpTransport(
                 () => httpClient ?? throw new ArgumentNullException(nameof(httpClient)),
@@ -59,7 +61,8 @@ public sealed class StravaHttpClient : IStravaHttpClient
                 logger ?? NullLogger<StravaHttpClient>.Instance,
                 tokenManager,
                 tokenStore,
-                options),
+                options,
+                rateLimitState),
             default,
             ownsTransport: true)
     {
@@ -72,7 +75,8 @@ public sealed class StravaHttpClient : IStravaHttpClient
         ILogger<StravaHttpClient> logger,
         ITokenManager? tokenManager,
         ITokenStore? tokenStore,
-        StravaClientOptions? options)
+        StravaClientOptions? options,
+        RateLimitState? rateLimitState = null)
         : this(
             new StravaHttpTransport(
                 httpClientFactory,
@@ -81,7 +85,8 @@ public sealed class StravaHttpClient : IStravaHttpClient
                 logger,
                 tokenManager,
                 tokenStore,
-                options),
+                options,
+                rateLimitState),
             default,
             ownsTransport: true)
     {
@@ -246,6 +251,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
 
             StravaTelemetry.HttpRequests.Add(1);
             activity?.SetTag("http.response.status_code", (int)responseMessage.StatusCode);
+            _transport.RateLimitState?.UpdateFromHeaders(responseMessage.Headers);
 
             try
             {
@@ -329,6 +335,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         private readonly Uri _apiBaseUri;
 
         public ILogger<StravaHttpClient> Logger { get; }
+        public RateLimitState? RateLimitState { get; }
         public RateLimiter? ShortTermRateLimiter { get; }
         public RateLimiter? LongTermRateLimiter { get; }
 
@@ -339,7 +346,8 @@ public sealed class StravaHttpClient : IStravaHttpClient
             ILogger<StravaHttpClient> logger,
             ITokenManager? tokenManager,
             ITokenStore? tokenStore,
-            StravaClientOptions? options)
+            StravaClientOptions? options,
+            RateLimitState? rateLimitState)
         {
             _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
             _ownsHttpClient = ownsHttpClient;
@@ -348,6 +356,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
             _tokenManager = tokenManager;
             _tokenStore = tokenStore;
             _options = options;
+            RateLimitState = rateLimitState;
             _apiBaseUrl = NormalizeApiBaseUrl(options?.ApiBaseUrl);
             _apiBaseUri = new Uri(_apiBaseUrl);
 

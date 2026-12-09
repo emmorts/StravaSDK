@@ -428,4 +428,51 @@ public class TokenManagerTests
         Assert.That(storedToken!.AccessToken, Is.EqualTo("reauthorized-access"));
         Assert.That(storedToken.RefreshToken, Is.EqualTo("reauthorized-refresh"));
     }
+
+    [Test]
+    public async Task GetValidAccessTokenAsync_WhenOneWaiterCancels_DoesNotCancelSharedRefreshForOtherWaiters()
+    {
+        const string clientId = "test-client";
+        var expiredToken = CreateToken(expiresAt: DateTimeOffset.UtcNow.AddHours(-1));
+        var refreshStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refreshGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refreshResponse = new RefreshTokenResponse
+        {
+            AccessToken = "shared-access",
+            RefreshToken = "shared-refresh",
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(),
+            TokenType = "Bearer",
+            Scope = "read"
+        };
+
+        var tokenStore = new MemoryTokenStore();
+        await tokenStore.StoreTokenAsync(clientId, expiredToken);
+
+        var oauthService = new Mock<IOAuthService>();
+        oauthService.Setup(s => s.RefreshTokenAsync(expiredToken.RefreshToken, It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                refreshStarted.TrySetResult(true);
+                await refreshGate.Task;
+                return refreshResponse;
+            });
+
+        var tokenManager = new TokenManager(tokenStore, oauthService.Object, new TokenRefreshCoordinator());
+
+        using var cts = new CancellationTokenSource();
+        var firstWaiter = tokenManager.GetValidAccessTokenAsync(clientId, cts.Token);
+        await refreshStarted.Task;
+        var secondWaiter = tokenManager.GetValidAccessTokenAsync(clientId, CancellationToken.None);
+
+        await cts.CancelAsync();
+        Assert.ThrowsAsync<TaskCanceledException>(async () => await firstWaiter);
+
+        refreshGate.SetResult(true);
+        var secondToken = await secondWaiter;
+
+        Assert.That(secondToken, Is.EqualTo("shared-access"));
+        oauthService.Verify(
+            s => s.RefreshTokenAsync(expiredToken.RefreshToken, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
 }

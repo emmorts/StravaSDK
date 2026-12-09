@@ -89,6 +89,35 @@ public sealed class StravaClientOptions
     internal bool HasOAuthCredentials =>
         !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(ClientSecret);
 
+    internal StravaClientOptions Clone()
+    {
+        var copy = new StravaClientOptions
+        {
+            AccessToken = AccessToken,
+            RefreshToken = RefreshToken,
+            ExpiresAt = ExpiresAt,
+            ClientId = ClientId,
+            ClientSecret = ClientSecret,
+            RedirectUri = RedirectUri,
+            DefaultTokenKey = DefaultTokenKey,
+            ApiBaseUrl = ApiBaseUrl,
+            HttpClient = HttpClient,
+            LoggerFactory = LoggerFactory,
+            TokenStore = TokenStore
+        };
+
+        copy.RateLimit.Enabled = RateLimit.Enabled;
+        copy.RateLimit.RequestsPerFifteenMinutes = RateLimit.RequestsPerFifteenMinutes;
+        copy.RateLimit.RequestsPerDay = RateLimit.RequestsPerDay;
+
+        copy.Resilience.MaxRetryAttempts = Resilience.MaxRetryAttempts;
+        copy.Resilience.BaseDelay = Resilience.BaseDelay;
+        copy.Resilience.MaxDelay = Resilience.MaxDelay;
+        copy.Resilience.UseJitter = Resilience.UseJitter;
+
+        return copy;
+    }
+
     internal void Validate()
     {
         _ = StravaHttpClient.NormalizeApiBaseUrl(ApiBaseUrl);

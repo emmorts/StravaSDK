@@ -1,6 +1,5 @@
 ﻿using System.Collections.Concurrent;
 using StravaSDK.Clients.Exceptions;
-using StravaSDK.Common;
 
 namespace StravaSDK.TokenManagement;
 
@@ -24,14 +23,14 @@ public sealed class TokenRefreshCoordinator
 {
     private static readonly TimeSpan FailureCacheDuration = TimeSpan.FromMinutes(1);
 
-    private readonly ConcurrentDictionary<string, Task<string>> _refreshInFlight = new();
+    private readonly ConcurrentDictionary<string, Lazy<Task<string>>> _refreshInFlight = new();
     private readonly ConcurrentDictionary<string, CachedFailure> _failureCache = new();
     private readonly ConcurrentDictionary<string, long> _storeGenerations = new();
 
     /// <summary>
     /// Tries to retrieve a recently cached terminal refresh failure for the specified key.
     /// </summary>
-    /// <param name="key">The unique identifier for the token, by convention the OAuth client id.</param>
+    /// <param name="key">The unique identifier for the token.</param>
     /// <param name="exception">
     /// When this method returns true, contains the cached <see cref="TokenRefreshException"/>;
     /// otherwise, null.
@@ -40,17 +39,15 @@ public sealed class TokenRefreshCoordinator
     /// <remarks>Cached failures live for one minute, after which a refresh is attempted again.</remarks>
     public bool TryGetCachedFailure(string key, out TokenRefreshException exception)
     {
-        PruneExpiredFailures();
-
-        if (_failureCache.TryGetValue(key, out var cached) && cached.ExpiresAt > DateTimeOffset.UtcNow)
+        if (_failureCache.TryGetValue(key, out var cached))
         {
-            exception = cached.Exception;
-            return true;
-        }
+            if (cached.ExpiresAt > DateTimeOffset.UtcNow)
+            {
+                exception = cached.Exception;
+                return true;
+            }
 
-        if (cached is not null)
-        {
-            _failureCache.TryRemove(key, out _);
+            _failureCache.TryRemove(new KeyValuePair<string, CachedFailure>(key, cached));
         }
 
         exception = null!;
@@ -60,7 +57,7 @@ public sealed class TokenRefreshCoordinator
     /// <summary>
     /// Caches a terminal refresh failure for the specified key so that repeated calls fail fast.
     /// </summary>
-    /// <param name="key">The unique identifier for the token, by convention the OAuth client id.</param>
+    /// <param name="key">The unique identifier for the token.</param>
     /// <param name="exception">The <see cref="TokenRefreshException"/> to cache.</param>
     public void CacheFailure(string key, TokenRefreshException exception)
     {
@@ -71,13 +68,13 @@ public sealed class TokenRefreshCoordinator
     /// <summary>
     /// Removes any cached refresh failure for the specified key.
     /// </summary>
-    /// <param name="key">The unique identifier for the token, by convention the OAuth client id.</param>
+    /// <param name="key">The unique identifier for the token.</param>
     public void ClearFailure(string key) => _failureCache.TryRemove(key, out _);
 
     /// <summary>
     /// Gets the current store generation for the specified key.
     /// </summary>
-    /// <param name="key">The unique identifier for the token, by convention the OAuth client id.</param>
+    /// <param name="key">The unique identifier for the token.</param>
     /// <returns>
     /// The generation, which starts at zero and is incremented whenever a caller stores a token directly.
     /// A refresh must not overwrite a token stored after its refresh began.
@@ -87,7 +84,7 @@ public sealed class TokenRefreshCoordinator
     /// <summary>
     /// Increments the store generation for the specified key.
     /// </summary>
-    /// <param name="key">The unique identifier for the token, by convention the OAuth client id.</param>
+    /// <param name="key">The unique identifier for the token.</param>
     /// <returns>The incremented store generation.</returns>
     /// <remarks>Call this when storing a token directly so that a concurrent refresh does not overwrite it.</remarks>
     public long BumpStoreGeneration(string key) =>
@@ -103,23 +100,39 @@ public sealed class TokenRefreshCoordinator
 
         while (true)
         {
-            if (_refreshInFlight.TryGetValue(coalesceKey, out var existingTask))
+            var created = new Lazy<Task<string>>(
+                () => RunRefreshAsync(coalesceKey, refreshOperation),
+                LazyThreadSafetyMode.ExecutionAndPublication);
+
+            var inFlight = _refreshInFlight.GetOrAdd(coalesceKey, created);
+            var task = inFlight.Value;
+
+            if (task.IsCompleted)
             {
-                return await existingTask.ConfigureAwait(false);
+                _refreshInFlight.TryRemove(new KeyValuePair<string, Lazy<Task<string>>>(coalesceKey, inFlight));
+                if (ReferenceEquals(inFlight, created))
+                {
+                    return await task.WaitAsync(cancellationToken).ConfigureAwait(false);
+                }
+
+                continue;
             }
 
-            var refreshTask = refreshOperation(cancellationToken);
-            if (_refreshInFlight.TryAdd(coalesceKey, refreshTask))
-            {
-                try
-                {
-                    return await refreshTask.ConfigureAwait(false);
-                }
-                finally
-                {
-                    _refreshInFlight.TryRemove(coalesceKey, out _);
-                }
-            }
+            return await task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<string> RunRefreshAsync(
+        string coalesceKey,
+        Func<CancellationToken, Task<string>> refreshOperation)
+    {
+        try
+        {
+            return await refreshOperation(CancellationToken.None).ConfigureAwait(false);
+        }
+        finally
+        {
+            _refreshInFlight.TryRemove(coalesceKey, out _);
         }
     }
 
@@ -127,7 +140,7 @@ public sealed class TokenRefreshCoordinator
     /// Removes all coordination state for the specified key: in-flight refreshes, cached failures,
     /// and the store generation.
     /// </summary>
-    /// <param name="key">The unique identifier for the token, by convention the OAuth client id.</param>
+    /// <param name="key">The unique identifier for the token.</param>
     public void ClearKey(string key)
     {
         _refreshInFlight.TryRemove(GetCoalesceKey(key, RefreshCoalesceMode.Valid), out _);

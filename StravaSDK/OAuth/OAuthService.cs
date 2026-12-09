@@ -54,15 +54,15 @@ public sealed class OAuthService : IOAuthService
 
         var url = new StringBuilder("https://www.strava.com/oauth/authorize");
 
-        url.Append($"?client_id={_options.ClientId}");
+        url.Append($"?client_id={Uri.EscapeDataString(_options.ClientId)}");
         url.Append($"&redirect_uri={GetEncodedRedirectUrl(_options.RedirectUri, additionalRedirectParameters)}");
-        url.Append($"&response_type=code");
+        url.Append("&response_type=code");
         url.Append($"&scope={GetScopeString(scopes)}");
-        url.Append($"&approval_prompt=auto");
+        url.Append("&approval_prompt=auto");
 
         if (!string.IsNullOrEmpty(state))
         {
-            url.Append($"&state={HttpUtility.UrlEncode(state)}");
+            url.Append($"&state={Uri.EscapeDataString(state)}");
         }
 
         return new Uri(url.ToString());
@@ -75,20 +75,18 @@ public sealed class OAuthService : IOAuthService
         bool storeToken = true,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(code))
-        {
-            throw new ArgumentNullException(nameof(code));
-        }
-
+        ArgumentException.ThrowIfNullOrEmpty(code);
         EnsureOAuthCredentials();
 
-        var url = new StringBuilder("oauth/token");
-        url.Append($"?client_id={_options.ClientId}");
-        url.Append($"&client_secret={_options.ClientSecret}");
-        url.Append($"&grant_type=authorization_code");
-        url.Append($"&code={code}");
+        using var content = new FormUrlEncodedContent(
+        [
+            new KeyValuePair<string, string>("client_id", _options.ClientId!),
+            new KeyValuePair<string, string>("client_secret", _options.ClientSecret!),
+            new KeyValuePair<string, string>("grant_type", "authorization_code"),
+            new KeyValuePair<string, string>("code", code)
+        ]);
 
-        var response = await _authClient.PostAsync<GetTokenResponse>(url.ToString(), cancellationToken).ConfigureAwait(false);
+        var response = await _authClient.PostAsync<GetTokenResponse>("oauth/token", content, cancellationToken).ConfigureAwait(false);
         if (response == null)
         {
             throw new StravaTokenException("Received null response from Strava when attempting to fetch authorization token");
@@ -111,20 +109,18 @@ public sealed class OAuthService : IOAuthService
     /// <inheritdoc />
     public async Task<RefreshTokenResponse> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(refreshToken))
-        {
-            throw new ArgumentNullException(nameof(refreshToken));
-        }
-
+        ArgumentException.ThrowIfNullOrEmpty(refreshToken);
         EnsureOAuthCredentials();
 
-        var url = new StringBuilder("oauth/token");
-        url.Append($"?client_id={_options.ClientId}");
-        url.Append($"&client_secret={_options.ClientSecret}");
-        url.Append($"&grant_type=refresh_token");
-        url.Append($"&refresh_token={refreshToken}");
+        using var content = new FormUrlEncodedContent(
+        [
+            new KeyValuePair<string, string>("client_id", _options.ClientId!),
+            new KeyValuePair<string, string>("client_secret", _options.ClientSecret!),
+            new KeyValuePair<string, string>("grant_type", "refresh_token"),
+            new KeyValuePair<string, string>("refresh_token", refreshToken)
+        ]);
 
-        var response = await _authClient.PostAsync<RefreshTokenResponse>(url.ToString(), cancellationToken).ConfigureAwait(false);
+        var response = await _authClient.PostAsync<RefreshTokenResponse>("oauth/token", content, cancellationToken).ConfigureAwait(false);
         if (response == null)
         {
             throw new StravaTokenException("Received null response from Strava when refreshing token");
@@ -136,11 +132,7 @@ public sealed class OAuthService : IOAuthService
     /// <inheritdoc />
     public async Task RevokeTokenAsync(string token, bool isRefreshToken = false, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(token))
-        {
-            throw new ArgumentNullException(nameof(token));
-        }
-
+        ArgumentException.ThrowIfNullOrEmpty(token);
         EnsureOAuthCredentials();
 
         using var content = new FormUrlEncodedContent(
@@ -160,12 +152,9 @@ public sealed class OAuthService : IOAuthService
     /// <inheritdoc />
     public Task DeauthorizeAsync(string accessToken, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(accessToken))
-        {
-            throw new ArgumentNullException(nameof(accessToken));
-        }
+        ArgumentException.ThrowIfNullOrEmpty(accessToken);
 
-        var url = $"https://www.strava.com/oauth/deauthorize?access_token={accessToken}";
+        var url = $"https://www.strava.com/oauth/deauthorize?access_token={Uri.EscapeDataString(accessToken)}";
         return _authClient.PostAsync(url, cancellationToken);
     }
 

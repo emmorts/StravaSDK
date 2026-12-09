@@ -43,16 +43,17 @@ public sealed class StravaClient : IStravaClient
     public StravaClient(StravaClientOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        options.Validate();
+        var snapshot = options.Clone();
+        snapshot.Validate();
 
-        var loggerFactory = options.LoggerFactory ?? NullLoggerFactory.Instance;
+        var loggerFactory = snapshot.LoggerFactory ?? NullLoggerFactory.Instance;
         var rateLimitState = new RateLimitState();
 
         HttpClient httpClient;
         bool ownsHttpClient;
-        if (options.HttpClient is not null)
+        if (snapshot.HttpClient is not null)
         {
-            httpClient = options.HttpClient;
+            httpClient = snapshot.HttpClient;
             ownsHttpClient = false;
         }
         else
@@ -63,7 +64,7 @@ public sealed class StravaClient : IStravaClient
             };
             var resilienceHandler = new StravaResilienceHandler(
                 loggerFactory.CreateLogger<StravaResilienceHandler>(),
-                options.Resilience,
+                snapshot.Resilience,
                 rateLimitState)
             {
                 InnerHandler = socketsHandler
@@ -76,13 +77,13 @@ public sealed class StravaClient : IStravaClient
         var authClient = new AuthenticationApiClient(
             () => httpClient,
             loggerFactory.CreateLogger<AuthenticationApiClient>(),
-            options);
+            snapshot);
 
-        var tokenStore = options.TokenStore ?? new MemoryTokenStore();
+        var tokenStore = snapshot.TokenStore ?? new MemoryTokenStore();
         var coordinator = new TokenRefreshCoordinator();
-        var internalOAuth = new OAuthService(options, authClient);
+        var internalOAuth = new OAuthService(snapshot, authClient);
         var tokenManager = new TokenManager(tokenStore, internalOAuth, coordinator);
-        var publicOAuth = new OAuthService(options, authClient, tokenManager, options.EffectiveDefaultTokenKey);
+        var publicOAuth = new OAuthService(snapshot, authClient, tokenManager, snapshot.EffectiveDefaultTokenKey);
 
         var stravaHttpClient = new StravaHttpClient(
             () => httpClient,
@@ -91,7 +92,8 @@ public sealed class StravaClient : IStravaClient
             loggerFactory.CreateLogger<StravaHttpClient>(),
             tokenManager,
             tokenStore,
-            options);
+            snapshot,
+            rateLimitState);
 
         _httpClient = stravaHttpClient;
         _oAuthService = publicOAuth;
@@ -104,7 +106,7 @@ public sealed class StravaClient : IStravaClient
         Routes = new RouteService(stravaHttpClient);
         Segments = new SegmentService(stravaHttpClient);
         SegmentEfforts = new SegmentEffortService(stravaHttpClient);
-        Subscriptions = new SubscriptionService(options, authClient);
+        Subscriptions = new SubscriptionService(snapshot, authClient);
         Uploads = new UploadService(stravaHttpClient);
         Tokens = tokenManager;
         RateLimits = rateLimitState;

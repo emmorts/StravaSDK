@@ -1,6 +1,6 @@
 ﻿using System.Text;
-using System.Web;
 using StravaSDK.Clients;
+using StravaSDK.Common;
 using StravaSDK.Subscriptions.Exceptions;
 using StravaSDK.Subscriptions.Models;
 
@@ -20,23 +20,16 @@ public sealed class SubscriptionService(StravaClientOptions options, IAuthentica
     /// <inheritdoc />
     public async Task<int> CreateAsync(string callbackUrl, string verifyToken, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(callbackUrl))
-        {
-            throw new ArgumentNullException(nameof(callbackUrl));
-        }
-
-        if (string.IsNullOrEmpty(verifyToken))
-        {
-            throw new ArgumentNullException(nameof(verifyToken));
-        }
+        ArgumentException.ThrowIfNullOrEmpty(callbackUrl);
+        ArgumentException.ThrowIfNullOrEmpty(verifyToken);
 
         EnsureOAuthCredentials();
 
         var url = new StringBuilder("push_subscriptions");
-        url.Append($"?client_id={_options.ClientId}");
-        url.Append($"&client_secret={_options.ClientSecret}");
-        url.Append($"&callback_url={HttpUtility.UrlEncode(callbackUrl)}");
-        url.Append($"&verify_token={HttpUtility.UrlEncode(verifyToken)}");
+        url.Append($"?client_id={Uri.EscapeDataString(_options.ClientId!)}");
+        url.Append($"&client_secret={Uri.EscapeDataString(_options.ClientSecret!)}");
+        url.Append($"&callback_url={Uri.EscapeDataString(callbackUrl)}");
+        url.Append($"&verify_token={Uri.EscapeDataString(verifyToken)}");
 
         var subscription = await _authClient.PostAsync<Subscription>(url.ToString(), cancellationToken).ConfigureAwait(false);
         if (subscription == null)
@@ -52,11 +45,9 @@ public sealed class SubscriptionService(StravaClientOptions options, IAuthentica
     {
         EnsureOAuthCredentials();
 
-        var url = new StringBuilder("push_subscriptions");
-        url.Append($"?client_id={_options.ClientId}");
-        url.Append($"&client_secret={_options.ClientSecret}");
+        var url = $"push_subscriptions?client_id={Uri.EscapeDataString(_options.ClientId!)}&client_secret={Uri.EscapeDataString(_options.ClientSecret!)}";
 
-        var subscriptions = await _authClient.GetAsync<List<Subscription>>(url.ToString(), cancellationToken).ConfigureAwait(false);
+        var subscriptions = await _authClient.GetAsync<List<Subscription>>(url, cancellationToken).ConfigureAwait(false);
         if (subscriptions == null)
         {
             throw new SubscriptionException("Received null response from Strava when listing subscriptions");
@@ -68,13 +59,12 @@ public sealed class SubscriptionService(StravaClientOptions options, IAuthentica
     /// <inheritdoc />
     public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
         EnsureOAuthCredentials();
 
-        var url = new StringBuilder($"push_subscriptions/{id}");
-        url.Append($"?client_id={_options.ClientId}");
-        url.Append($"&client_secret={_options.ClientSecret}");
+        var url = $"push_subscriptions/{id}?client_id={Uri.EscapeDataString(_options.ClientId!)}&client_secret={Uri.EscapeDataString(_options.ClientSecret!)}";
 
-        await _authClient.DeleteAsync(url.ToString(), cancellationToken).ConfigureAwait(false);
+        await _authClient.DeleteAsync(url, cancellationToken).ConfigureAwait(false);
     }
 
     private void EnsureOAuthCredentials()

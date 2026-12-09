@@ -67,6 +67,14 @@ public class AuthenticationApiClient : IAuthenticationApiClient
     }
 
     /// <inheritdoc />
+    public async Task<TResult?> PostAsync<TResult>(string url, HttpContent content, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Post, ResolveUrl(url), content, null, cancellationToken).ConfigureAwait(false);
+        return await response.Content.ReadFromJsonAsync<TResult>(StravaJsonOptions.Default, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task PostAsync(string url, CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(HttpMethod.Post, ResolveUrl(url), null, null, cancellationToken).ConfigureAwait(false);
@@ -102,11 +110,12 @@ public class AuthenticationApiClient : IAuthenticationApiClient
         AuthenticationHeaderValue? authorization,
         CancellationToken cancellationToken)
     {
+        var sanitizedUrl = HttpUrlHelper.SanitizeForLogging(url);
         using var activity = StravaTelemetry.ActivitySource.StartActivity("strava.auth.http", ActivityKind.Client);
         activity?.SetTag("http.request.method", method.Method);
-        activity?.SetTag("url.path", url);
+        activity?.SetTag("url.path", sanitizedUrl);
 
-        _logger.LogDebug("{Method} {Url}", method, HttpUrlHelper.SanitizeForLogging(url));
+        _logger.LogDebug("{Method} {Url}", method, sanitizedUrl);
 
         using var request = new HttpRequestMessage(method, url) { Content = content };
         if (authorization is not null)

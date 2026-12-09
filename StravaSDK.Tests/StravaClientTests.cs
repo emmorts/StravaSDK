@@ -97,8 +97,8 @@ public class StravaClientTests
         {
             if (request.RequestUri!.AbsolutePath.EndsWith("/oauth/token", StringComparison.Ordinal))
             {
-                var query = request.RequestUri.Query;
-                var newToken = query.Contains("refresh-2", StringComparison.Ordinal) ? "fresh-2" : "fresh-1";
+                var body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+                var newToken = body.Contains("refresh-2", StringComparison.Ordinal) ? "fresh-2" : "fresh-1";
                 return new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new StringContent(
@@ -197,6 +197,63 @@ public class StravaClientTests
         var stored = await tokenStore.GetTokenAsync("athlete:99");
         Assert.That(stored, Is.Not.Null);
         Assert.That(stored!.AccessToken, Is.EqualTo("exchanged-access"));
+    }
+
+    [Test]
+    public async Task StandaloneClient_WithCustomHttpClient_UpdatesRateLimitsFromResponseHeaders()
+    {
+        var handler = new StubHandler(_ =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"id":1}""", Encoding.UTF8, "application/json")
+            };
+            response.Headers.Add("X-RateLimit-Limit", "100,1000");
+            response.Headers.Add("X-RateLimit-Usage", "12,340");
+            return response;
+        });
+
+        using var httpClient = new HttpClient(handler);
+        using var strava = new StravaClient(new StravaClientOptions
+        {
+            AccessToken = "token",
+            HttpClient = httpClient
+        });
+
+        await strava.Athletes.GetAuthenticatedAsync();
+
+        var info = strava.RateLimits.GetCurrentInfo();
+        Assert.That(info, Is.Not.Null);
+        Assert.That(info!.FifteenMinuteUsage, Is.EqualTo(12));
+        Assert.That(info.DailyUsage, Is.EqualTo(340));
+    }
+
+    [Test]
+    public async Task StandaloneClient_SnapshotsOptionsOnConstruction()
+    {
+        string? observedToken = null;
+        var handler = new StubHandler(request =>
+        {
+            observedToken = request.Headers.Authorization?.Parameter;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"id":1}""", Encoding.UTF8, "application/json")
+            };
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var options = new StravaClientOptions
+        {
+            AccessToken = "initial-token",
+            HttpClient = httpClient
+        };
+
+        using var strava = new StravaClient(options);
+        options.AccessToken = "mutated-after-construction";
+
+        await strava.Athletes.GetAuthenticatedAsync();
+
+        Assert.That(observedToken, Is.EqualTo("initial-token"));
     }
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler

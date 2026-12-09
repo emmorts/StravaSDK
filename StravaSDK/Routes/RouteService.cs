@@ -16,6 +16,7 @@ public sealed class RouteService(IStravaHttpClient httpClient) : IRouteService
     /// <inheritdoc />
     public async Task<Route> GetAsync(long id, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
         var route = await _httpClient.GetAsync<Route>($"routes/{id}", cancellationToken).ConfigureAwait(false);
         return StravaResponseGuard.Require(route, nameof(GetAsync));
     }
@@ -41,24 +42,37 @@ public sealed class RouteService(IStravaHttpClient httpClient) : IRouteService
     }
 
     /// <inheritdoc />
-    public Task<string> ExportGpxAsync(long id, CancellationToken cancellationToken = default) =>
-        _httpClient.GetStringAsync($"routes/{id}/export_gpx", cancellationToken);
+    public Task<string> ExportGpxAsync(long id, CancellationToken cancellationToken = default)
+    {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        return _httpClient.GetStringAsync($"routes/{id}/export_gpx", cancellationToken);
+    }
 
     /// <inheritdoc />
-    public Task<Stream> ExportGpxStreamAsync(long id, CancellationToken cancellationToken = default) =>
-        _httpClient.GetStreamAsync($"routes/{id}/export_gpx", cancellationToken);
+    public Task<Stream> ExportGpxStreamAsync(long id, CancellationToken cancellationToken = default)
+    {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        return _httpClient.GetStreamAsync($"routes/{id}/export_gpx", cancellationToken);
+    }
 
     /// <inheritdoc />
-    public Task<string> ExportTcxAsync(long id, CancellationToken cancellationToken = default) =>
-        _httpClient.GetStringAsync($"routes/{id}/export_tcx", cancellationToken);
+    public Task<string> ExportTcxAsync(long id, CancellationToken cancellationToken = default)
+    {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        return _httpClient.GetStringAsync($"routes/{id}/export_tcx", cancellationToken);
+    }
 
     /// <inheritdoc />
-    public Task<Stream> ExportTcxStreamAsync(long id, CancellationToken cancellationToken = default) =>
-        _httpClient.GetStreamAsync($"routes/{id}/export_tcx", cancellationToken);
+    public Task<Stream> ExportTcxStreamAsync(long id, CancellationToken cancellationToken = default)
+    {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
+        return _httpClient.GetStreamAsync($"routes/{id}/export_tcx", cancellationToken);
+    }
 
     /// <inheritdoc />
     public async Task<ActivityStreams> GetStreamsAsync(long id, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
         var streams = await _httpClient.GetAsync<ActivityStreams>($"routes/{id}/streams", cancellationToken).ConfigureAwait(false);
         return StravaResponseGuard.Require(streams, nameof(GetStreamsAsync));
     }

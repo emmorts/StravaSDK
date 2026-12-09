@@ -15,6 +15,7 @@ public sealed class ClubService(IStravaHttpClient httpClient) : IClubService
     /// <inheritdoc />
     public async Task<DetailedClub> GetAsync(long id, CancellationToken cancellationToken = default)
     {
+        ValidationHelper.ValidateGreaterThanZero(id, nameof(id));
         var club = await _httpClient.GetAsync<DetailedClub>($"clubs/{id}", cancellationToken).ConfigureAwait(false);
         return StravaResponseGuard.Require(club, nameof(GetAsync));
     }

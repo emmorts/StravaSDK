@@ -26,6 +26,17 @@ public interface IAuthenticationApiClient
     Task<TResult?> PostAsync<TResult>(string url, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Sends a POST request with the supplied content and deserializes the JSON response.
+    /// </summary>
+    /// <typeparam name="TResult">The response payload type.</typeparam>
+    /// <param name="url">The request path, relative to the Strava API base address.</param>
+    /// <param name="content">The HTTP request body.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The deserialized response, or <c>null</c> when the response body is empty.</returns>
+    /// <exception cref="StravaSDK.Clients.Exceptions.StravaHttpException">Thrown when Strava returns an error status code.</exception>
+    Task<TResult?> PostAsync<TResult>(string url, HttpContent content, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Sends a POST request with an empty body and discards the response.
     /// </summary>
     /// <param name="url">The request path, relative to the Strava API base address.</param>

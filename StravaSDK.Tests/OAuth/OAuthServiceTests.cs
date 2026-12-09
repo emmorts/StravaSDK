@@ -28,10 +28,10 @@ public class OAuthServiceTests
     }
 
     [Test]
-    public async Task RefreshTokenAsync_WithValidToken_BuildsCorrectUrl()
+    public async Task RefreshTokenAsync_WithValidToken_PostsFormBodyWithoutQuerySecrets()
     {
         const string refreshToken = "valid_refresh_token";
-        var expectedUrl = $"oauth/token?client_id={_options.ClientId}&client_secret={_options.ClientSecret}&grant_type=refresh_token&refresh_token={refreshToken}";
+        string? formBody = null;
         var response = new RefreshTokenResponse
         {
             AccessToken = "new_access_token",
@@ -41,20 +41,26 @@ public class OAuthServiceTests
         };
 
         _mockHttpClient
-            .Setup(c => c.PostAsync<RefreshTokenResponse>(expectedUrl, It.IsAny<CancellationToken>()))
+            .Setup(c => c.PostAsync<RefreshTokenResponse>("oauth/token", It.IsAny<HttpContent>(), It.IsAny<CancellationToken>()))
+            .Callback<string, HttpContent, CancellationToken>((_, content, _) =>
+                formBody = content.ReadAsStringAsync().GetAwaiter().GetResult())
             .ReturnsAsync(response);
 
         var result = await _oauthService.RefreshTokenAsync(refreshToken);
 
         Assert.That(result.AccessToken, Is.EqualTo(response.AccessToken));
-        _mockHttpClient.Verify(c => c.PostAsync<RefreshTokenResponse>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
+        Assert.That(formBody, Is.EqualTo(
+            $"client_id={_options.ClientId}&client_secret={_options.ClientSecret}&grant_type=refresh_token&refresh_token={refreshToken}"));
+        _mockHttpClient.Verify(
+            c => c.PostAsync<RefreshTokenResponse>("oauth/token", It.IsAny<HttpContent>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Test]
     public void GetAuthorizationUri_WithScopesAndState_BuildsCorrectUri()
     {
         const Scope scopes = Scope.ActivityReadAll | Scope.ProfileReadAll;
-        const string state = "test_state";
+        const string state = "test state+1";
         const string expectedScopeString = "profile:read_all,activity:read_all";
 
         var result = _oauthService.GetAuthorizationUri(scopes, state);
@@ -62,16 +68,16 @@ public class OAuthServiceTests
         Assert.That(result.ToString(), Does.StartWith("https://www.strava.com/oauth/authorize"));
         Assert.That(result.Query, Does.Contain($"client_id={_options.ClientId}"));
         Assert.That(result.Query, Does.Contain($"scope={expectedScopeString}"));
-        Assert.That(result.Query, Does.Contain($"state={state}"));
+        Assert.That(result.Query, Does.Contain($"state={Uri.EscapeDataString(state)}"));
         Assert.That(result.Query, Does.Contain("response_type=code"));
         Assert.That(result.Query, Does.Contain("approval_prompt=auto"));
     }
 
     [Test]
-    public async Task ExchangeCodeAsync_WithValidCode_BuildsCorrectUrl()
+    public async Task ExchangeCodeAsync_WithValidCode_PostsFormBodyWithoutQuerySecrets()
     {
         const string code = "valid_auth_code";
-        var expectedUrl = $"oauth/token?client_id={_options.ClientId}&client_secret={_options.ClientSecret}&grant_type=authorization_code&code={code}";
+        string? formBody = null;
         var response = new GetTokenResponse
         {
             AccessToken = "new_access_token",
@@ -81,20 +87,25 @@ public class OAuthServiceTests
         };
 
         _mockHttpClient
-            .Setup(c => c.PostAsync<GetTokenResponse>(expectedUrl, It.IsAny<CancellationToken>()))
+            .Setup(c => c.PostAsync<GetTokenResponse>("oauth/token", It.IsAny<HttpContent>(), It.IsAny<CancellationToken>()))
+            .Callback<string, HttpContent, CancellationToken>((_, content, _) =>
+                formBody = content.ReadAsStringAsync().GetAwaiter().GetResult())
             .ReturnsAsync(response);
 
         var result = await _oauthService.ExchangeCodeAsync(code);
 
         Assert.That(result.AccessToken, Is.EqualTo(response.AccessToken));
-        _mockHttpClient.Verify(c => c.PostAsync<GetTokenResponse>(expectedUrl, It.IsAny<CancellationToken>()), Times.Once);
+        Assert.That(formBody, Is.EqualTo(
+            $"client_id={_options.ClientId}&client_secret={_options.ClientSecret}&grant_type=authorization_code&code={code}"));
+        _mockHttpClient.Verify(
+            c => c.PostAsync<GetTokenResponse>("oauth/token", It.IsAny<HttpContent>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Test]
     public async Task ExchangeCodeAsync_WithTokenManager_StoresTokenUnderDefaultOrExplicitKey()
     {
         const string code = "auth_code";
-        var expectedUrl = $"oauth/token?client_id={_options.ClientId}&client_secret={_options.ClientSecret}&grant_type=authorization_code&code={code}";
         var response = new GetTokenResponse
         {
             AccessToken = "stored_access",
@@ -104,7 +115,7 @@ public class OAuthServiceTests
         };
 
         _mockHttpClient
-            .Setup(c => c.PostAsync<GetTokenResponse>(expectedUrl, It.IsAny<CancellationToken>()))
+            .Setup(c => c.PostAsync<GetTokenResponse>("oauth/token", It.IsAny<HttpContent>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
 
         var tokenStore = new MemoryTokenStore();
@@ -153,10 +164,10 @@ public class OAuthServiceTests
     }
 
     [Test]
-    public async Task DeauthorizeAsync_WithValidToken_BuildsCorrectUrl()
+    public async Task DeauthorizeAsync_WithValidToken_BuildsEscapedUrl()
     {
-        const string accessToken = "token_to_deauthorize";
-        const string expectedUrl = $"https://www.strava.com/oauth/deauthorize?access_token={accessToken}";
+        const string accessToken = "token+to/deauthorize";
+        var expectedUrl = $"https://www.strava.com/oauth/deauthorize?access_token={Uri.EscapeDataString(accessToken)}";
 
         _mockHttpClient
             .Setup(c => c.PostAsync(expectedUrl, It.IsAny<CancellationToken>()))
