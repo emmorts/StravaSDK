@@ -9,11 +9,11 @@ description: StravaSDK standalone constructors, AddStrava DI registration, optio
 
 ### Standalone
 
-```csharp
+```csharp title="Program.cs"
 using StravaSDK;
 
 using var strava = new StravaClient(accessToken);
-// or
+// or with OAuth and automatic token refresh:
 using var strava = new StravaClient(new StravaClientOptions
 {
     ClientId = "...",
@@ -27,6 +27,34 @@ using var strava = new StravaClient(new StravaClientOptions
 ### Dependency injection
 
 All DI scenarios use `services.AddStrava(...)` returning `IStravaBuilder`:
+
+=== "Program.cs"
+
+    ```csharp
+    builder.Services
+        .AddStrava(builder.Configuration.GetSection("Strava"))
+        .UseTokenStore<DatabaseTokenStore>(ServiceLifetime.Scoped);
+    ```
+
+=== "appsettings.json"
+
+    ```json
+    {
+      "Strava": {
+        "ClientId": "12345",
+        "ClientSecret": "...",
+        "RedirectUri": "https://app.example.com/auth/strava/callback",
+        "RateLimit": {
+          "Enabled": true,
+          "RequestsPerFifteenMinutes": 100,
+          "RequestsPerDay": 1000
+        },
+        "Resilience": {
+          "MaxRetryAttempts": 3
+        }
+      }
+    }
+    ```
 
 | Overload | Purpose |
 | --- | --- |

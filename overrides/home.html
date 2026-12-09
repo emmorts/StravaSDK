@@ -7,26 +7,72 @@
   <article class="md-content__inner md-typeset">
     <section class="brand-hero" aria-labelledby="brand-hero-title">
       <div class="brand-hero__copy">
-        <p class="brand-kicker">STRAVASDK DOCUMENTATION</p>
+        <p class="brand-kicker">STRAVASDK FOR .NET 10</p>
         <h1 id="brand-hero-title">StravaSDK</h1>
-        <p class="brand-hero__lead">An asynchronous .NET 10 client for the Strava v3 API. It provides typed resource services, OAuth 2.0 helpers, automatic token refresh, retries, rate limiting, and dependency-injection integration.</p>
+        <p class="brand-hero__lead">An asynchronous .NET 10 client for the Strava v3 API. Start with six lines in a console script, or wire up singleton DI, automatic OAuth refresh, retries, and rate limiting in production.</p>
         <div class="brand-actions">
           <a class="brand-button brand-button--primary" href="{{ 'tutorials/getting-started/' | url }}">Get started <span aria-hidden="true">→</span></a>
           <a class="brand-button brand-button--secondary" href="{{ 'api/' | url }}">API reference</a>
         </div>
-        <div class="brand-install"><span>$</span> dotnet add package StravaSDK</div>
+        <div class="brand-install">
+          <span><span class="brand-install__prompt">$</span>dotnet add package StravaSDK</span>
+          <button
+            type="button"
+            class="brand-install__copy"
+            aria-label="Copy dotnet add package StravaSDK"
+            onclick="navigator.clipboard?.writeText('dotnet add package StravaSDK').then(()=>{const l=this.querySelector('span');const o=l.textContent;l.textContent='Copied';setTimeout(()=>{l.textContent=o},1500)})">
+            <span>Copy</span>
+          </button>
+        </div>
       </div>
       <img class="brand-hero__art" src="{{ 'assets/brand/hero-route.svg' | url }}" alt="Abstract activity route with synchronized elevation and heart-rate streams">
     </section>
 
+    <section class="brand-showcase" aria-labelledby="brand-showcase-title">
+      <p class="brand-kicker">QUICKSTART</p>
+      <h2 id="brand-showcase-title">Simple to start, ready for production</h2>
+      <div class="brand-showcase__grid">
+        <div class="brand-code-card">
+          <div class="brand-code-card__head">
+            <h3>Standalone client</h3>
+            <span class="brand-code-card__tag">Zero boilerplate</span>
+          </div>
+          <pre><code>using StravaSDK;
+
+using var strava = new StravaClient(accessToken);
+var athlete = await strava.Athletes.GetAuthenticatedAsync();
+
+Console.WriteLine($"Connected as {athlete.FirstName} {athlete.LastName}");
+
+await foreach (var activity in strava.Activities.ListAllAsync(perPage: 50))
+{
+    Console.WriteLine($"{activity.StartDate:d}: {activity.Name}");
+}</code></pre>
+        </div>
+        <div class="brand-code-card">
+          <div class="brand-code-card__head">
+            <h3>Dependency injection &amp; multi-athlete</h3>
+            <span class="brand-code-card__tag">Auto token refresh</span>
+          </div>
+          <pre><code>builder.Services
+    .AddStrava(builder.Configuration.GetSection("Strava"))
+    .UseTokenStore&lt;DatabaseTokenStore&gt;(ServiceLifetime.Scoped);
+
+// Inject singleton IStravaClient anywhere and bind per athlete:
+var athleteClient = strava.WithTokenKey($"athlete:{userId}");
+var activities = await athleteClient.Activities.ListAsync(cancellationToken: ct);</code></pre>
+        </div>
+      </div>
+    </section>
+
     <section class="brand-paths" aria-labelledby="brand-paths-title">
-      <p class="brand-kicker">CONTENTS</p>
-      <h2 id="brand-paths-title">Documentation sections</h2>
+      <p class="brand-kicker">DOCUMENTATION</p>
+      <h2 id="brand-paths-title">Explore by goal</h2>
       <div class="brand-card-grid">
         <a class="brand-card" href="{{ 'tutorials/getting-started/' | url }}">
           <span class="brand-card__type">TUTORIAL</span>
           <h3>Get started</h3>
-          <p>Install the package, configure an access token, and read athlete and activity data.</p>
+          <p>Install the package, set an access token, and read athlete and activity data in minutes.</p>
           <span class="brand-card__link">Read the tutorial <span aria-hidden="true">→</span></span>
         </a>
         <a class="brand-card" href="{{ 'how-to/' | url }}">
@@ -37,14 +83,14 @@
         </a>
         <a class="brand-card" href="{{ 'explanation/' | url }}">
           <span class="brand-card__type">EXPLANATION</span>
-          <h3>Understand the behavior</h3>
-          <p>Review client architecture, credential selection, token refresh, request processing, and serialization.</p>
+          <h3>Understand the design</h3>
+          <p>Review client architecture, credential selection, token refresh, request pipeline, and serialization.</p>
           <span class="brand-card__link">Read the explanations <span aria-hidden="true">→</span></span>
         </a>
         <a class="brand-card" href="{{ 'reference/' | url }}">
           <span class="brand-card__type">REFERENCE</span>
           <h3>Look up the details</h3>
-          <p>Check registration defaults, service coverage, model units, exceptions, and generated API documentation.</p>
+          <p>Check options, service coverage, model units, exceptions, and generated XML API documentation.</p>
           <span class="brand-card__link">Browse the reference <span aria-hidden="true">→</span></span>
         </a>
       </div>
