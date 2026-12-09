@@ -377,6 +377,22 @@ public class StravaHttpClientTests
         Assert.That(requestedUri, Is.EqualTo(new Uri("https://api-v3.strava.com/athlete")));
     }
 
+    [Test]
+    public async Task DisposeAndDisposeAsync_CalledMultipleTimes_IsIdempotent()
+    {
+        var options = new StravaClientOptions();
+        options.RateLimit.RequestsPerFifteenMinutes = 10;
+        options.RateLimit.RequestsPerDay = 100;
+
+        var client = CreateClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)), options);
+
+        client.Dispose();
+        client.Dispose();
+        await client.DisposeAsync();
+        await client.DisposeAsync();
+        Assert.Pass();
+    }
+
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

@@ -1,41 +1,73 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
+using StravaSDK.Telemetry;
 
 namespace StravaSDK.Serialization;
 
 /// <summary>
-/// Deserializes Strava responses tolerantly: when a single property cannot be converted,
-/// that property is removed and deserialization is retried, so one malformed value does not
-/// discard the whole payload. Removed properties are logged as warnings; callers must treat
-/// a missing value as "not parsed" rather than "absent from the response".
+/// Deserializes Strava responses tolerantly: fast-path deserialization runs directly with zero
+/// intermediate DOM allocations, and if a property fails conversion, that property is removed
+/// from a fallback JSON DOM and deserialization is retried.
 /// </summary>
 internal static class ResilientJsonDeserializer
 {
     private const int MaxRecoveryAttempts = 32;
 
     /// <summary>
+    /// Deserializes UTF-8 <paramref name="utf8Json"/> into <typeparamref name="T"/>, falling back
+    /// to property-level recovery only when direct deserialization throws <see cref="JsonException"/>.
+    /// </summary>
+    public static T? Deserialize<T>(ReadOnlySpan<byte> utf8Json, JsonSerializerOptions options, ILogger? logger)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(utf8Json, options);
+        }
+        catch (JsonException)
+        {
+            JsonNode? node;
+            try
+            {
+                node = JsonNode.Parse(utf8Json);
+            }
+            catch (JsonException ex)
+            {
+                throw new JsonException($"Failed to parse JSON response as {typeof(T).Name}.", ex);
+            }
+
+            return DeserializeWithRecovery<T>(node, options, logger);
+        }
+    }
+
+    /// <summary>
     /// Deserializes <paramref name="json"/> into <typeparamref name="T"/>, removing individual
     /// properties that fail conversion and retrying, up to 32 recovery attempts.
     /// </summary>
-    /// <typeparam name="T">The target type.</typeparam>
-    /// <param name="json">The JSON text to deserialize.</param>
-    /// <param name="options">The serializer options.</param>
-    /// <param name="logger">Optional logger that receives a warning for each removed property.</param>
-    /// <returns>The deserialized value, or <c>default</c> when the JSON is <c>null</c>.</returns>
-    /// <exception cref="JsonException">Thrown when the JSON cannot be parsed or no further recovery is possible.</exception>
     public static T? Deserialize<T>(string json, JsonSerializerOptions options, ILogger? logger)
     {
-        JsonNode? node;
         try
         {
-            node = JsonNode.Parse(json);
+            return JsonSerializer.Deserialize<T>(json, options);
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
-            throw new JsonException($"Failed to parse JSON response as {typeof(T).Name}.", ex);
-        }
+            JsonNode? node;
+            try
+            {
+                node = JsonNode.Parse(json);
+            }
+            catch (JsonException ex)
+            {
+                throw new JsonException($"Failed to parse JSON response as {typeof(T).Name}.", ex);
+            }
 
+            return DeserializeWithRecovery<T>(node, options, logger);
+        }
+    }
+
+    private static T? DeserializeWithRecovery<T>(JsonNode? node, JsonSerializerOptions options, ILogger? logger)
+    {
         if (node is null)
         {
             return default;
@@ -55,12 +87,15 @@ internal static class ResilientJsonDeserializer
                     throw CreateDeserializeException<T>(ex, path, rawValue);
                 }
 
-                logger?.LogWarning(
-                    ex,
-                    "Removed unparseable JSON at {JsonPath} (value: {JsonValue}) while deserializing {TypeName}",
-                    path,
-                    rawValue ?? "(unknown)",
-                    typeof(T).Name);
+                if (logger is not null)
+                {
+                    StravaLog.RemovedUnparseableJson(
+                        logger,
+                        ex,
+                        path,
+                        rawValue ?? "(unknown)",
+                        typeof(T).Name);
+                }
             }
         }
 

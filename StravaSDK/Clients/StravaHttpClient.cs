@@ -105,7 +105,12 @@ public sealed class StravaHttpClient : IStravaHttpClient
     /// <inheritdoc />
     public async Task<TResult?> GetAsync<TResult>(string path, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Get, GetUrl(path), null, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(
+            HttpMethod.Get,
+            GetUrl(path),
+            null,
+            HttpCompletionOption.ResponseContentRead,
+            cancellationToken).ConfigureAwait(false);
 
         if (response.StatusCode == HttpStatusCode.NoContent)
         {
@@ -118,7 +123,12 @@ public sealed class StravaHttpClient : IStravaHttpClient
     /// <inheritdoc />
     public async Task<string> GetStringAsync(string path, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Get, GetUrl(path), null, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(
+            HttpMethod.Get,
+            GetUrl(path),
+            null,
+            HttpCompletionOption.ResponseContentRead,
+            cancellationToken).ConfigureAwait(false);
 
         if (response.StatusCode == HttpStatusCode.NoContent)
         {
@@ -131,7 +141,12 @@ public sealed class StravaHttpClient : IStravaHttpClient
     /// <inheritdoc />
     public async Task<Stream> GetStreamAsync(string path, CancellationToken cancellationToken = default)
     {
-        var response = await SendAsync(HttpMethod.Get, GetUrl(path), null, cancellationToken).ConfigureAwait(false);
+        var response = await SendAsync(
+            HttpMethod.Get,
+            GetUrl(path),
+            null,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken).ConfigureAwait(false);
 
         if (response.StatusCode == HttpStatusCode.NoContent)
         {
@@ -145,7 +160,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
 
     /// <inheritdoc />
     public Task<HttpResponseMessage> PostAsync(string path, CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Post, GetUrl(path), null, cancellationToken);
+        SendAsync(HttpMethod.Post, GetUrl(path), null, HttpCompletionOption.ResponseContentRead, cancellationToken);
 
     /// <inheritdoc />
     public Task<HttpResponseMessage> PostAsync<TValue>(string path, TValue? value, CancellationToken cancellationToken = default)
@@ -153,7 +168,7 @@ public sealed class StravaHttpClient : IStravaHttpClient
         HttpContent? content = value is not null
             ? JsonContent.Create(value, mediaType: null, StravaJsonOptions.Default)
             : null;
-        return SendAsync(HttpMethod.Post, GetUrl(path), content, cancellationToken);
+        return SendAsync(HttpMethod.Post, GetUrl(path), content, HttpCompletionOption.ResponseContentRead, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -173,104 +188,113 @@ public sealed class StravaHttpClient : IStravaHttpClient
         HttpContent? content = value is not null
             ? JsonContent.Create(value, mediaType: null, StravaJsonOptions.Default)
             : null;
-        using var response = await SendAsync(HttpMethod.Put, GetUrl(path), content, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(
+            HttpMethod.Put,
+            GetUrl(path),
+            content,
+            HttpCompletionOption.ResponseContentRead,
+            cancellationToken).ConfigureAwait(false);
         return await ReadFromJsonAsync<TResult>(response.Content, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public async Task<TResult?> PutAsync<TResult>(string path, HttpContent content, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Put, GetUrl(path), content, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(
+            HttpMethod.Put,
+            GetUrl(path),
+            content,
+            HttpCompletionOption.ResponseContentRead,
+            cancellationToken).ConfigureAwait(false);
         return await ReadFromJsonAsync<TResult>(response.Content, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public async Task<TResult?> PostAsync<TResult>(string path, HttpContent content, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Post, GetUrl(path), content, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(
+            HttpMethod.Post,
+            GetUrl(path),
+            content,
+            HttpCompletionOption.ResponseContentRead,
+            cancellationToken).ConfigureAwait(false);
         return await ReadFromJsonAsync<TResult>(response.Content, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public async Task DeleteAsync(string url, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(HttpMethod.Delete, GetUrl(url), null, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(
+            HttpMethod.Delete,
+            GetUrl(url),
+            null,
+            HttpCompletionOption.ResponseContentRead,
+            cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<HttpResponseMessage> SendAsync(
         HttpMethod method,
         string url,
         HttpContent? content,
+        HttpCompletionOption completionOption,
         CancellationToken cancellationToken)
     {
         using var activity = StravaTelemetry.ActivitySource.StartActivity("strava.http", ActivityKind.Client);
         activity?.SetTag("http.request.method", method.Method);
         activity?.SetTag("url.path", _transport.GetTelemetryPath(url));
 
-        _transport.Logger.LogDebug("{Method} {Url}", method, HttpUrlHelper.SanitizeForLogging(url));
+        if (_transport.Logger.IsEnabled(LogLevel.Debug))
+        {
+            StravaLog.HttpRequest(_transport.Logger, method, HttpUrlHelper.SanitizeForLogging(url));
+        }
 
         var httpClient = _transport.GetHttpClient();
         var accessToken = await _transport.ResolveAccessTokenAsync(_authContext, httpClient, cancellationToken).ConfigureAwait(false);
 
-        RateLimitLease? shortTermLease = null;
-        RateLimitLease? longTermLease = null;
+        using var rateLimitLease = _transport.RateLimiter is not null
+            ? await _transport.RateLimiter.AcquireAsync(1, cancellationToken).ConfigureAwait(false)
+            : null;
 
-        if (_transport.ShortTermRateLimiter is not null && _transport.LongTermRateLimiter is not null)
+        if (rateLimitLease is { IsAcquired: false })
         {
-            shortTermLease = await _transport.ShortTermRateLimiter.AcquireAsync(1, cancellationToken).ConfigureAwait(false);
-            longTermLease = await _transport.LongTermRateLimiter.AcquireAsync(1, cancellationToken).ConfigureAwait(false);
-
-            if (!shortTermLease.IsAcquired || !longTermLease.IsAcquired)
-            {
-                shortTermLease.Dispose();
-                longTermLease.Dispose();
-                StravaTelemetry.RateLimitExceeded.Add(1);
-                throw new StravaRateLimitExceededException(isClientSideThrottled: true);
-            }
+            StravaTelemetry.RateLimitExceeded.Add(1);
+            throw new StravaRateLimitExceededException(isClientSideThrottled: true);
         }
+
+        using var requestMessage = new HttpRequestMessage(method, url) { Content = content };
+
+        if (!string.IsNullOrEmpty(accessToken))
+        {
+            requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+
+        HttpResponseMessage responseMessage;
+        try
+        {
+            responseMessage = await httpClient.SendAsync(requestMessage, completionOption, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            activity?.SetStatus(ActivityStatusCode.Error);
+            throw;
+        }
+
+        StravaTelemetry.HttpRequests.Add(1);
+        activity?.SetTag("http.response.status_code", (int)responseMessage.StatusCode);
+        _transport.RateLimitState?.UpdateFromHeaders(responseMessage.Headers);
 
         try
         {
-            using var requestMessage = new HttpRequestMessage(method, url) { Content = content };
-
-            if (!string.IsNullOrEmpty(accessToken))
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-            }
-
-            HttpResponseMessage responseMessage;
-            try
-            {
-                responseMessage = await httpClient.SendAsync(requestMessage, cancellationToken).ConfigureAwait(false);
-            }
-            catch
-            {
-                activity?.SetStatus(ActivityStatusCode.Error);
-                throw;
-            }
-
-            StravaTelemetry.HttpRequests.Add(1);
-            activity?.SetTag("http.response.status_code", (int)responseMessage.StatusCode);
-            _transport.RateLimitState?.UpdateFromHeaders(responseMessage.Headers);
-
-            try
-            {
-                await StravaHttpResponseHandler.ThrowIfFaultAsync(responseMessage, _transport.Logger, cancellationToken)
-                    .ConfigureAwait(false);
-                activity?.SetStatus(ActivityStatusCode.Ok);
-                return responseMessage;
-            }
-            catch
-            {
-                activity?.SetStatus(ActivityStatusCode.Error);
-                responseMessage.Dispose();
-                throw;
-            }
+            await StravaHttpResponseHandler.ThrowIfFaultAsync(responseMessage, _transport.Logger, cancellationToken)
+                .ConfigureAwait(false);
+            activity?.SetStatus(ActivityStatusCode.Ok);
+            return responseMessage;
         }
-        finally
+        catch
         {
-            shortTermLease?.Dispose();
-            longTermLease?.Dispose();
+            activity?.SetStatus(ActivityStatusCode.Error);
+            responseMessage.Dispose();
+            throw;
         }
     }
 
@@ -278,13 +302,26 @@ public sealed class StravaHttpClient : IStravaHttpClient
 
     private async Task<T?> ReadFromJsonAsync<T>(HttpContent content, CancellationToken cancellationToken)
     {
-        var json = await content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(json))
+        var utf8Bytes = await content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        if (IsNullOrWhiteSpace(utf8Bytes))
         {
             return default;
         }
 
-        return ResilientJsonDeserializer.Deserialize<T>(json, StravaJsonOptions.Default, _transport.Logger);
+        return ResilientJsonDeserializer.Deserialize<T>(utf8Bytes, StravaJsonOptions.Default, _transport.Logger);
+    }
+
+    private static bool IsNullOrWhiteSpace(ReadOnlySpan<byte> utf8Bytes)
+    {
+        foreach (var b in utf8Bytes)
+        {
+            if (b is not ((byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n'))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -333,11 +370,13 @@ public sealed class StravaHttpClient : IStravaHttpClient
         private readonly StravaClientOptions? _options;
         private readonly string _apiBaseUrl;
         private readonly Uri _apiBaseUri;
+        private readonly RateLimiter? _shortTermRateLimiter;
+        private readonly RateLimiter? _longTermRateLimiter;
+        private int _disposed;
 
         public ILogger<StravaHttpClient> Logger { get; }
         public RateLimitState? RateLimitState { get; }
-        public RateLimiter? ShortTermRateLimiter { get; }
-        public RateLimiter? LongTermRateLimiter { get; }
+        public RateLimiter? RateLimiter { get; }
 
         public StravaHttpTransport(
             Func<HttpClient> httpClientFactory,
@@ -378,19 +417,21 @@ public sealed class StravaHttpClient : IStravaHttpClient
                         "RequestsPerDay must be greater than zero when rate limiting is enabled.");
                 }
 
-                ShortTermRateLimiter = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+                _shortTermRateLimiter = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
                 {
                     Window = TimeSpan.FromMinutes(15),
                     PermitLimit = rateLimit.RequestsPerFifteenMinutes,
                     QueueLimit = 0
                 });
 
-                LongTermRateLimiter = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+                _longTermRateLimiter = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
                 {
                     Window = TimeSpan.FromDays(1),
                     PermitLimit = rateLimit.RequestsPerDay,
                     QueueLimit = 0
                 });
+
+                RateLimiter = RateLimiter.CreateChained(_longTermRateLimiter, _shortTermRateLimiter);
             }
         }
 
@@ -476,14 +517,24 @@ public sealed class StravaHttpClient : IStravaHttpClient
 
         public async ValueTask DisposeAsync()
         {
-            if (ShortTermRateLimiter is not null)
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
             {
-                await ShortTermRateLimiter.DisposeAsync().ConfigureAwait(false);
+                return;
             }
 
-            if (LongTermRateLimiter is not null)
+            if (RateLimiter is not null)
             {
-                await LongTermRateLimiter.DisposeAsync().ConfigureAwait(false);
+                await RateLimiter.DisposeAsync().ConfigureAwait(false);
+            }
+
+            if (_shortTermRateLimiter is not null)
+            {
+                await _shortTermRateLimiter.DisposeAsync().ConfigureAwait(false);
+            }
+
+            if (_longTermRateLimiter is not null)
+            {
+                await _longTermRateLimiter.DisposeAsync().ConfigureAwait(false);
             }
 
             if (_ownsHttpClient)

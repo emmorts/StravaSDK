@@ -107,4 +107,29 @@ public class ResilientJsonDeserializerTests
 
         Assert.That(ex!.Message, Does.Contain(nameof(SummaryActivity)));
     }
+
+    [Test]
+    public void Deserialize_Utf8Span_WithValidAndInvalidProperties_RecoversCleanly()
+    {
+        ReadOnlySpan<byte> validUtf8 = """{"id":42,"type":"Run","sport_type":"Run","name":"Fast Path"}"""u8;
+        var fast = ResilientJsonDeserializer.Deserialize<SummaryActivity>(
+            validUtf8,
+            StravaJsonOptions.Default,
+            NullLogger.Instance);
+
+        Assert.That(fast, Is.Not.Null);
+        Assert.That(fast!.Id, Is.EqualTo(42));
+        Assert.That(fast.Name, Is.EqualTo("Fast Path"));
+
+        ReadOnlySpan<byte> invalidUtf8 = """{"id":43,"type":"Run","sport_type":"Run","suffer_score":"bad","name":"Recovered"}"""u8;
+        var recovered = ResilientJsonDeserializer.Deserialize<SummaryActivity>(
+            invalidUtf8,
+            StravaJsonOptions.Default,
+            NullLogger.Instance);
+
+        Assert.That(recovered, Is.Not.Null);
+        Assert.That(recovered!.Id, Is.EqualTo(43));
+        Assert.That(recovered.Name, Is.EqualTo("Recovered"));
+        Assert.That(recovered.SufferScore, Is.Null);
+    }
 }

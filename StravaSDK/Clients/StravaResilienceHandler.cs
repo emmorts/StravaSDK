@@ -80,11 +80,14 @@ public sealed class StravaResilienceHandler : DelegatingHandler
                     args.Outcome.Result?.Dispose();
 
                     StravaTelemetry.HttpRetries.Add(1);
-                    _logger.LogWarning(
-                        "Retrying Strava request (attempt {Attempt}/{MaxAttempts}) due to {Reason}",
-                        args.AttemptNumber + 1,
-                        options.MaxRetryAttempts,
-                        GetRetryReason(args.Outcome));
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        StravaLog.RetryingRequest(
+                            _logger,
+                            args.AttemptNumber + 1,
+                            options.MaxRetryAttempts,
+                            GetRetryReason(args.Outcome));
+                    }
                     return ValueTask.CompletedTask;
                 }
             })

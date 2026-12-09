@@ -115,7 +115,10 @@ public class AuthenticationApiClient : IAuthenticationApiClient
         activity?.SetTag("http.request.method", method.Method);
         activity?.SetTag("url.path", sanitizedUrl);
 
-        _logger.LogDebug("{Method} {Url}", method, sanitizedUrl);
+        if (_logger.IsEnabled(LogLevel.Debug))
+        {
+            StravaLog.HttpRequest(_logger, method, sanitizedUrl);
+        }
 
         using var request = new HttpRequestMessage(method, url) { Content = content };
         if (authorization is not null)

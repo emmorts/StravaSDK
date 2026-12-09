@@ -20,7 +20,6 @@ public sealed class RateLimitState
     private const double FifteenMinuteThreshold = 0.8;
     private const double DailyThreshold = 0.9;
 
-    private readonly object _lock = new();
     private RateLimitInfo? _current;
 
     /// <summary>
@@ -46,23 +45,16 @@ public sealed class RateLimitState
             return;
         }
 
-        lock (_lock)
-        {
-            _current = new RateLimitInfo(limit.Value.FifteenMinute, usage.Value.FifteenMinute, limit.Value.Daily, usage.Value.Daily);
-        }
+        Volatile.Write(
+            ref _current,
+            new RateLimitInfo(limit.Value.FifteenMinute, usage.Value.FifteenMinute, limit.Value.Daily, usage.Value.Daily));
     }
 
     /// <summary>
     /// Gets a snapshot of the current rate-limit information, or <code>null</code> if no headers have been parsed yet.
     /// </summary>
     /// <returns>The current rate-limit information, or <code>null</code>.</returns>
-    public RateLimitInfo? GetCurrentInfo()
-    {
-        lock (_lock)
-        {
-            return _current;
-        }
-    }
+    public RateLimitInfo? GetCurrentInfo() => Volatile.Read(ref _current);
 
     /// <summary>
     /// Gets a value indicating whether the current usage is near the Strava rate limit.
@@ -71,22 +63,20 @@ public sealed class RateLimitState
     /// <returns><code>true</code> if near the rate limit; otherwise, <code>false</code>.</returns>
     public bool IsNearLimit()
     {
-        lock (_lock)
+        var current = Volatile.Read(ref _current);
+        if (current is null)
         {
-            if (_current is null)
-            {
-                return false;
-            }
-
-            var fifteenMinuteRatio = _current.FifteenMinuteLimit > 0
-                ? (double)_current.FifteenMinuteUsage / _current.FifteenMinuteLimit
-                : 0;
-            var dailyRatio = _current.DailyLimit > 0
-                ? (double)_current.DailyUsage / _current.DailyLimit
-                : 0;
-
-            return fifteenMinuteRatio >= FifteenMinuteThreshold || dailyRatio >= DailyThreshold;
+            return false;
         }
+
+        var fifteenMinuteRatio = current.FifteenMinuteLimit > 0
+            ? (double)current.FifteenMinuteUsage / current.FifteenMinuteLimit
+            : 0;
+        var dailyRatio = current.DailyLimit > 0
+            ? (double)current.DailyUsage / current.DailyLimit
+            : 0;
+
+        return fifteenMinuteRatio >= FifteenMinuteThreshold || dailyRatio >= DailyThreshold;
     }
 
     private static (int FifteenMinute, int Daily)? ParseHeaderValue(IEnumerable<string> values)

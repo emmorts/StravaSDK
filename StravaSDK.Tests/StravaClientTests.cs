@@ -256,6 +256,22 @@ public class StravaClientTests
         Assert.That(observedToken, Is.EqualTo("initial-token"));
     }
 
+    [Test]
+    public void DerivedClient_CachesLazyServiceInstances()
+    {
+        using var root = new StravaClient("root-token");
+        var derived = root.WithAccessToken("child-token");
+
+        var activitiesFirst = derived.Activities;
+        var activitiesSecond = derived.Activities;
+        var athletesFirst = derived.Athletes;
+        var athletesSecond = derived.Athletes;
+
+        Assert.That(activitiesFirst, Is.SameAs(activitiesSecond));
+        Assert.That(athletesFirst, Is.SameAs(athletesSecond));
+        Assert.That(activitiesFirst, Is.Not.SameAs(root.Activities));
+    }
+
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

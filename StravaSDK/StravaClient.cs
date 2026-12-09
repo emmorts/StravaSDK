@@ -85,7 +85,7 @@ public sealed class StravaClient : IStravaClient
         var tokenManager = new TokenManager(tokenStore, internalOAuth, coordinator);
         var publicOAuth = new OAuthService(snapshot, authClient, tokenManager, snapshot.EffectiveDefaultTokenKey);
 
-        var stravaHttpClient = new StravaHttpClient(
+        _httpClient = new StravaHttpClient(
             () => httpClient,
             ownsHttpClient,
             ownsHttpClient ? httpClient : null,
@@ -95,19 +95,9 @@ public sealed class StravaClient : IStravaClient
             snapshot,
             rateLimitState);
 
-        _httpClient = stravaHttpClient;
         _oAuthService = publicOAuth;
-
-        Activities = new ActivityService(stravaHttpClient);
-        Athletes = new AthleteService(stravaHttpClient);
-        Clubs = new ClubService(stravaHttpClient);
-        Gear = new GearService(stravaHttpClient);
         OAuth = publicOAuth;
-        Routes = new RouteService(stravaHttpClient);
-        Segments = new SegmentService(stravaHttpClient);
-        SegmentEfforts = new SegmentEffortService(stravaHttpClient);
         Subscriptions = new SubscriptionService(snapshot, authClient);
-        Uploads = new UploadService(stravaHttpClient);
         Tokens = tokenManager;
         RateLimits = rateLimitState;
     }
@@ -121,50 +111,41 @@ public sealed class StravaClient : IStravaClient
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _oAuthService = oAuthService ?? throw new ArgumentNullException(nameof(oAuthService));
-
-        Activities = new ActivityService(httpClient);
-        Athletes = new AthleteService(httpClient);
-        Clubs = new ClubService(httpClient);
-        Gear = new GearService(httpClient);
         OAuth = oAuthService;
-        Routes = new RouteService(httpClient);
-        Segments = new SegmentService(httpClient);
-        SegmentEfforts = new SegmentEffortService(httpClient);
         Subscriptions = subscriptions ?? throw new ArgumentNullException(nameof(subscriptions));
-        Uploads = new UploadService(httpClient);
         Tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
         RateLimits = rateLimits ?? throw new ArgumentNullException(nameof(rateLimits));
     }
 
     /// <inheritdoc />
-    public IActivityService Activities { get; }
+    public IActivityService Activities => field ??= new ActivityService(_httpClient);
 
     /// <inheritdoc />
-    public IAthleteService Athletes { get; }
+    public IAthleteService Athletes => field ??= new AthleteService(_httpClient);
 
     /// <inheritdoc />
-    public IClubService Clubs { get; }
+    public IClubService Clubs => field ??= new ClubService(_httpClient);
 
     /// <inheritdoc />
-    public IGearService Gear { get; }
+    public IGearService Gear => field ??= new GearService(_httpClient);
 
     /// <inheritdoc />
     public IOAuthService OAuth { get; }
 
     /// <inheritdoc />
-    public IRouteService Routes { get; }
+    public IRouteService Routes => field ??= new RouteService(_httpClient);
 
     /// <inheritdoc />
-    public ISegmentService Segments { get; }
+    public ISegmentService Segments => field ??= new SegmentService(_httpClient);
 
     /// <inheritdoc />
-    public ISegmentEffortService SegmentEfforts { get; }
+    public ISegmentEffortService SegmentEfforts => field ??= new SegmentEffortService(_httpClient);
 
     /// <inheritdoc />
     public ISubscriptionService Subscriptions { get; }
 
     /// <inheritdoc />
-    public IUploadService Uploads { get; }
+    public IUploadService Uploads => field ??= new UploadService(_httpClient);
 
     /// <inheritdoc />
     public ITokenManager Tokens { get; }

@@ -40,7 +40,7 @@ internal static class StravaHttpResponseHandler
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to parse error response for status {StatusCode}", response.StatusCode);
+            StravaLog.ErrorResponseParseFailed(logger, ex, response.StatusCode);
         }
 
         var exception = CreateException(response.StatusCode, fault, isClientSideThrottled: false);
@@ -51,7 +51,7 @@ internal static class StravaHttpResponseHandler
             StravaTelemetry.RateLimitExceeded.Add(1);
         }
 
-        logger.LogError("HTTP error {StatusCode}: {Message}", response.StatusCode, exception.Message);
+        StravaLog.HttpError(logger, response.StatusCode, exception.Message);
         throw exception;
     }
 
