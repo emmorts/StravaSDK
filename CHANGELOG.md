@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## [1.0.0] - 2026-12-09
 
 ### Added
 - **Standalone client constructors**: `new StravaClient(accessToken)` and `new StravaClient(StravaClientOptions)` work without dependency injection or logging packages, with retries, rate limiting, and token refresh included out of the box.
@@ -19,6 +19,13 @@ All notable changes to this project will be documented in this file.
 - **Shared rate limiting**: Client-side rate limiters are shared across `WithAccessToken` / `WithTokenKey` derived clients and DI registrations rather than duplicated per scope.
 - **No `AddLogging()` requirement**: DI registrations fall back to `NullLoggerFactory` when logging is not configured.
 - **Safe `IHttpClientFactory` lifetime**: Singleton `IStravaClient` obtains `HttpClient` instances through `IHttpClientFactory` per request rather than pinning a single instance.
+- **OAuth & telemetry security hardening**: OAuth token exchange and refresh send credentials in `application/x-www-form-urlencoded` POST bodies rather than URL query strings, URL parameters are escaped consistently, and OpenTelemetry `url.path` tags omit query strings.
+- **Refresh coalescing & options snapshotting**: `TokenRefreshCoordinator` atomically coalesces concurrent refreshes per token key with cancellation support, and `StravaClient` snapshots options on construction while keeping `RateLimitState` updated even with custom `HttpClient`s.
+- **Options & parameter validation**: Added `IValidateOptions<StravaClientOptions>` validation and consistent ID/pagination validation across all services.
+
+### Performance
+- **Fast-path JSON deserialization**: UTF-8 span deserialization in `ResilientJsonDeserializer` before DOM fallback.
+- **Lower-allocation transport & logging**: `HttpCompletionOption.ResponseHeadersRead` streaming in `GetStreamAsync`, lazy C# 14 `field`-backed service properties on `StravaClient`, lock-free `RateLimitState`, and source-generated `[LoggerMessage]` logging.
 
 ### Breaking Changes
 
