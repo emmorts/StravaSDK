@@ -1,6 +1,10 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/emmorts/StravaSDK/main/docs/assets/brand/logo.svg" width="88" alt="StravaSDK route mark">
 </p>
+<p align="center">
+  <a href="https://github.com/emmorts/StravaSDK/actions/workflows/docs.yml"><img src="https://github.com/emmorts/StravaSDK/actions/workflows/docs.yml/badge.svg" alt="Documentation build status"></a>
+  <a href="https://github.com/emmorts/StravaSDK/actions/workflows/security.yml"><img src="https://github.com/emmorts/StravaSDK/actions/workflows/security.yml/badge.svg" alt="Secret scanning status"></a>
+</p>
 
 # StravaSDK
 
