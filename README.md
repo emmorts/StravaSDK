@@ -8,7 +8,7 @@
 
 # StravaSDK
 
-An asynchronous .NET 10 client for the [Strava v3 API](https://developers.strava.com/docs/reference/), with typed resource services, OAuth 2.0, automatic token refresh, retries, rate limiting, and dependency-injection integration.
+StravaSDK is a .NET 10 client for the [Strava v3 API](https://developers.strava.com/docs/reference/). It gives you typed access to activities, athletes, segments, uploads, and other Strava resources. It also handles OAuth token refresh, retries, rate limiting, and pagination.
 
 [Documentation](https://emmorts.github.io/StravaSDK/) · [NuGet](https://www.nuget.org/packages/StravaSDK) · [API reference](https://emmorts.github.io/StravaSDK/api/)
 
@@ -18,11 +18,11 @@ An asynchronous .NET 10 client for the [Strava v3 API](https://developers.strava
 dotnet add package StravaSDK
 ```
 
-StravaSDK targets `net10.0`.
+StravaSDK targets .NET 10.
 
-## Make your first request
+## Quick start
 
-Create a Strava API application and obtain an access token. Keep the token in an environment variable or secret manager, not in source control.
+Set `STRAVA_ACCESS_TOKEN` to an access token from your Strava API application, then read the current athlete and their activities:
 
 ```csharp
 using StravaSDK;
@@ -38,55 +38,30 @@ await foreach (var activity in strava.Activities.ListAllAsync(perPage: 50))
 }
 ```
 
-`StravaClient` includes retries, backoff, rate-limit protection, and tolerant JSON deserialization out of the box—no DI container or logging setup required.
+Keep access tokens in environment variables or a secret manager, not in source control.
 
-## Dependency injection, OAuth & multi-athlete refresh
+## Dependency injection
 
-For web apps and background services, register a thread-safe singleton `IStravaClient` from `IConfiguration` or options, plug in your persistent `ITokenStore` (including scoped EF Core stores), and bind requests to any user with `WithTokenKey`:
-
-```csharp
-builder.Services
-    .AddStrava(builder.Configuration.GetSection("Strava"))
-    .UseTokenStore<DatabaseTokenStore>(ServiceLifetime.Scoped);
-```
+For web apps and background services, register the client from your application configuration:
 
 ```csharp
-// In an endpoint or service — IStravaClient is a thread-safe singleton:
-var userClient = strava.WithTokenKey($"athlete:{userId}");
-var athlete = await userClient.Athletes.GetAuthenticatedAsync(ct);
+builder.Services.AddStrava(builder.Configuration.GetSection("Strava"));
 ```
 
-Expired or near-expiring tokens are refreshed and persisted automatically before requests are sent, with shared client-side rate limiting across all derived clients.
+With managed OAuth configuration, the client refreshes tokens automatically. Add a persistent `ITokenStore` to keep tokens across restarts, and use `WithTokenKey` when your app works on behalf of multiple athletes.
 
-## Resource services
-
-`IStravaClient` groups the API into `Activities`, `Athletes`, `Clubs`, `Gear`, `OAuth`, `Routes`, `Segments`, `SegmentEfforts`, `Subscriptions`, and `Uploads`, plus `Tokens` (`ITokenManager`) and `RateLimits` (`RateLimitState`).
+The client also supports activity and route streams, file uploads, webhooks, and typed HTTP exceptions.
 
 ## Documentation
 
-The documentation follows [Diátaxis](https://diataxis.fr/):
+- [Getting started](https://emmorts.github.io/StravaSDK/tutorials/getting-started/): build a small console app.
+- [How-to guides](https://emmorts.github.io/StravaSDK/how-to/): set up OAuth, token storage, multi-athlete clients, uploads, webhooks, and error handling.
+- [Reference](https://emmorts.github.io/StravaSDK/reference/): check configuration options, model conventions, and exceptions.
+- [API reference](https://emmorts.github.io/StravaSDK/api/): browse the full public API, generated from the C# XML comments.
 
-- [Get started](https://emmorts.github.io/StravaSDK/tutorials/getting-started/) — a guided first application.
-- [How-to guides](https://emmorts.github.io/StravaSDK/how-to/) — OAuth, persistent tokens, multi-athlete clients, pagination, streams, uploads, webhooks, resilience, and errors.
-- [Explanation](https://emmorts.github.io/StravaSDK/explanation/) — architecture, authentication, request processing, and serialization.
-- [Reference](https://emmorts.github.io/StravaSDK/reference/) — options, service coverage, model conventions, and exceptions.
-- [API reference](https://emmorts.github.io/StravaSDK/api/) — generated from C# XML documentation comments.
+## Contributing
 
-## Build the documentation
-
-Prerequisites: .NET 10, Python 3, [mise](https://mise.jdx.dev/), and Bash.
-
-```bash
-mise install
-./docs/build.sh
-./docs/build.sh --serve
-```
-
-The build compiles the library, generates API Markdown, renders branded PlantUML diagrams, and runs Zensical in strict mode.
-
-## Contribute
-
-See [the documentation contributor guide](https://emmorts.github.io/StravaSDK/contributing/documentation/) for the site layout and checks. Library changes should include XML comments for every public API and updates to affected guides.
+See the [documentation contributor guide](https://emmorts.github.io/StravaSDK/contributing/documentation/) for the site layout and checks. Public API changes should include XML comments and updates to the affected guides.
 
 ## License
 
